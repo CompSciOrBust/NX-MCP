@@ -3,6 +3,7 @@
 #include "app.hpp"
 #include "socket_server.hpp"
 #include "ipc_service.hpp"
+#include "keep_awake.hpp"
 #include "led_notif.hpp"
 #include "power_monitor.hpp"
 
@@ -49,6 +50,7 @@ void __appInit(void) {
 }
 
 void __appExit(void) {
+  keep_awake::Exit();
   led::Exit();
   fsdevUnmountAll();
   fsExit();
@@ -83,8 +85,15 @@ int main(int, char*[]) {
 
   auto server = std::make_unique<http::SocketServer>();
   http::SocketServer* socket_server = server.get();
-  power::Start([socket_server] { socket_server->Suspend(); },
-               [socket_server] { socket_server->Resume(); });
+  power::Start(
+      [socket_server] {
+        keep_awake::OnSleep();
+        socket_server->Suspend();
+      },
+      [socket_server] {
+        socket_server->Resume();
+        keep_awake::OnWake();
+      });
 
   http::App app(std::move(server));
   app.Run(57331);

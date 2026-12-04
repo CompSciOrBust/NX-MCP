@@ -116,6 +116,7 @@ For `fs_write_file`, `fs_mkdir`, `fs_rename`, and `fs_zip`, set the optional boo
 | `get_system_info` | Firmware version, Atmosphère version, hardware type, emuMMC status, IP address, system tick |
 | `list_accounts` | All user accounts with UIDs and nicknames |
 | `power` | Reboot or shut down the console |
+| `keep_awake` | Temporarily prevent auto-sleep (`enable` / `disable` / `status`); resets when the module stops or the console reboots |
 
 ## File Transfer
 
@@ -157,6 +158,12 @@ cd launcher && make
 ```
 
 The output is `launcher/launcher.nro`. Building the launcher also builds `server/exefs.nsp` and bundles it inside the NRO.
+
+The launcher needs these devkitPro portlibs: `switch-zlib switch-bzip2 switch-freetype switch-harfbuzz switch-libpng switch-glfw switch-mesa switch-libdrm_nouveau switch-glad switch-pkg-config`.
+
+### Continuous integration
+
+`.github/workflows/build.yml` runs the host tests and builds the launcher and server on every push and pull request. The `nx-mcp` artifact contains `launcher.nro` and `exefs.nsp`.
 
 ### Updating the sysmodule over the air
 

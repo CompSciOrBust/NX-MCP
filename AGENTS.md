@@ -28,7 +28,7 @@ JSON serialization uses `nlohmann/json` (`vendor/json`).
 
 Protocol version strings live in `server/mcp_versions.hpp` (`mcp::kVersion = "2026-07-28"`, `mcp::kLegacyVersion = "2025-11-25"`). Do not hardcode version strings elsewhere.
 
-The entrypoint (`server/main.cpp`) uses the standard libnx sysmodule pattern: `__appInit` initializes services (`smInitialize`, `setsysInitialize` to set the host version, `fsInitialize`/`fsdevMountSdmc`). `main` starts the IPC thread, waits until qlaunch is running (boot2 launches the module while the system is still booting, and bringing up bsd/hid that early was observed to stall the boot by about a minute), then calls `socketInitialize`, registers the PSC power module (`services/power_monitor.cpp`, which suspends `SocketServer` before sleep and resumes it on wake) and runs `App::Run()`. `__appExit` tears down in reverse order: `fsdevUnmountAll`/`fsExit`, `socketExit`, `smExit`. sm is kept open for the module lifetime so tools can call service init functions at runtime. Do not add service initialization to `__appInit`; `hid:sys` is opened lazily by `led_notif.cpp`.
+The entrypoint (`server/main.cpp`) uses the standard libnx sysmodule pattern: `__appInit` initializes services (`smInitialize`, `setsysInitialize` to set the host version, `fsInitialize`/`fsdevMountSdmc`). `main` starts the IPC thread, waits until qlaunch is running (boot2 launches the module while the system is still booting, and bringing up bsd/hid that early was observed to stall the boot by about a minute), then calls `socketInitialize`, registers the PSC power module (`services/power_monitor.cpp`, which suspends `SocketServer` and flags `keep_awake` as paused before sleep, and resumes both on wake) and runs `App::Run()`. `__appExit` tears down in reverse order: `keep_awake::Exit`, `led::Exit`, `fsdevUnmountAll`/`fsExit`, `socketExit`, `smExit`. sm is kept open for the module lifetime so tools can call service init functions at runtime. Do not add service initialization to `__appInit`; `hid:sys` is opened lazily by `led_notif.cpp`, and `idle:sys` by `keep_awake.cpp`.
 
 Build with `make` from the `server/` directory. The output is `server/exefs.nsp`. The server listens on port **57331**.
 
@@ -132,7 +132,7 @@ server/tests/
 
 Services that depend on `switch.h` (i.e. `FileTransferService`, `NspInstallService`) cannot be compiled into host tests. Instead, a `mock_<service>.cpp` in `tests/services/` provides a test-only implementation of the same class without the Switch SDK dependency. The mock stores call arguments in `namespace mock` globals and returns a configurable status. Controller tests `extern`-declare those globals to inspect and configure them.
 
-Services with no Switch SDK dependency are tested directly using the real implementation. This includes `McpService` and `FsService` — `FsService` depends only on POSIX headers (`<cstdio>`, `<dirent.h>`, `<sys/stat.h>`) and compiles on the host without mocking.
+Services that wrap a Switch service keep their decision logic in a `switch.h`-free header so it can be tested directly (e.g. `keep_awake_core.hpp`, covered by `tests/services/test_keep_awake_core.cpp`). Services with no Switch SDK dependency are tested directly using the real implementation. This includes `McpService` and `FsService` — `FsService` depends only on POSIX headers (`<cstdio>`, `<dirent.h>`, `<sys/stat.h>`) and compiles on the host without mocking.
 
 #### Adding tests
 

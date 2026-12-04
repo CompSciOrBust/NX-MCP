@@ -43,12 +43,12 @@ CFLAGS	:=	-g -Wall -O2 -ffunction-sections \
 
 CFLAGS	+=	$(INCLUDE) -D__SWITCH__
 
-CXXFLAGS	:=	$(CFLAGS) -fno-rtti -fno-exceptions `freetype-config --cflags`
+CXXFLAGS	:=	$(CFLAGS) -fno-rtti -fno-exceptions `aarch64-none-elf-pkg-config --cflags freetype2`
 
 ASFLAGS	:=	-g $(ARCH)
 LDFLAGS	=	-specs=$(DEVKITPRO)/libnx/switch.specs -g $(ARCH) -Wl,-Map,$(notdir $*.map)
 
-LIBS	:=	`freetype-config --libs` -lharfbuzz -lpng -lbz2 -lz -lglfw3 -lEGL -lglapi -ldrm_nouveau -lnx -lm -lglad
+LIBS	:=	`aarch64-none-elf-pkg-config --libs freetype2` -lharfbuzz -lpng -lbz2 -lz -lglfw3 -lEGL -lglapi -ldrm_nouveau -lnx -lm -lglad
 
 #---------------------------------------------------------------------------------
 LIBDIRS	:= $(PORTLIBS) $(LIBNX)

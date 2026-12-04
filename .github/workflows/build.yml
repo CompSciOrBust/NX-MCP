@@ -1,0 +1,51 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  tests:
+    name: Host tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # The host tests only need nlohmann/json and Catch2, not Arriba.
+      - name: Fetch test submodules
+        run: git submodule update --init --depth 1 vendor/json vendor/catch2
+      - name: Run tests
+        run: make -C server/tests run
+
+  build:
+    name: Build launcher and server
+    runs-on: ubuntu-latest
+    container: devkitpro/devkita64
+    env:
+      DEVKITPRO: /opt/devkitpro
+    steps:
+      # actions/checkout needs git to fetch submodules.
+      - name: Ensure git is available
+        run: command -v git >/dev/null || (apt-get update && apt-get install -y git)
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Mark workspace as safe for git
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Install Switch portlibs
+        run: >
+          dkp-pacman -Syu --noconfirm --needed
+          switch-zlib switch-bzip2 switch-freetype switch-harfbuzz switch-libpng
+          switch-glfw switch-mesa switch-libdrm_nouveau switch-glad
+          switch-pkg-config
+      # Building the launcher also builds server/exefs.nsp and bundles it into
+      # the launcher's RomFS (see the prepare-romfs target).
+      - name: Build launcher and server
+        run: make -C launcher
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nx-mcp
+          if-no-files-found: error
+          path: |
+            launcher/launcher.nro
+            server/exefs.nsp
