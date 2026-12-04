@@ -14,7 +14,7 @@ BIN := bin
 
 .PHONY: all clean run
 
-all: $(BIN)/run_module_port_tests $(BIN)/run_network_status_tests $(BIN)/run_tool_registry_tests $(BIN)/run_file_transfer_tests $(BIN)/run_ping_tests $(BIN)/run_mcp_controller_tests $(BIN)/run_mcp_service_tests $(BIN)/run_resource_registry_tests $(BIN)/run_fs_service_tests $(BIN)/run_download_tool_tests $(BIN)/run_usb_server_tests $(BIN)/run_server_config_tests
+all: $(BIN)/run_module_port_tests $(BIN)/run_network_status_tests $(BIN)/run_tool_registry_tests $(BIN)/run_file_transfer_tests $(BIN)/run_ping_tests $(BIN)/run_mcp_controller_tests $(BIN)/run_mcp_service_tests $(BIN)/run_resource_registry_tests $(BIN)/run_fs_service_tests $(BIN)/run_download_tool_tests $(BIN)/run_usb_server_tests $(BIN)/run_server_config_tests $(BIN)/run_content_length_tests
 
 # ── module port tool ─────────────────────────────────────────────────────────
 
@@ -191,6 +191,14 @@ build/test_server_config.o: services/test_server_config.cpp ../../common/server_
 	$(CXX) $(CXXFLAGS) -c -o $@ $<
 
 build/server_config.o: ../../common/server_config.cpp ../../common/server_config.hpp
+
+# ── content length ───────────────────────────────────────────────────────────
+
+$(BIN)/run_content_length_tests: build/test_content_length.o
+	@mkdir -p $(BIN)
+	$(CXX) $(CXXFLAGS) -o $@ $^
+
+build/test_content_length.o: controllers/test_content_length.cpp ../http/content_length.hpp
 	@mkdir -p build
 	$(CXX) $(CXXFLAGS) -c -o $@ $<
 
@@ -226,3 +234,4 @@ run: all
 	$(BIN)/run_download_tool_tests
 	$(BIN)/run_usb_server_tests
 	$(BIN)/run_server_config_tests
+	$(BIN)/run_content_length_tests
