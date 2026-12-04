@@ -14,7 +14,7 @@ BIN := bin
 
 .PHONY: all clean run
 
-all: $(BIN)/run_tool_registry_tests $(BIN)/run_file_transfer_tests $(BIN)/run_ping_tests $(BIN)/run_mcp_controller_tests $(BIN)/run_mcp_service_tests $(BIN)/run_resource_registry_tests $(BIN)/run_fs_service_tests
+all: $(BIN)/run_tool_registry_tests $(BIN)/run_file_transfer_tests $(BIN)/run_ping_tests $(BIN)/run_mcp_controller_tests $(BIN)/run_mcp_service_tests $(BIN)/run_resource_registry_tests $(BIN)/run_fs_service_tests $(BIN)/run_content_length_tests
 
 # ── tool registry ────────────────────────────────────────────────────────────
 
@@ -117,6 +117,16 @@ build/fs_service.o: ../services/fs_service.cpp
 	@mkdir -p build
 	$(CXX) $(CXXFLAGS) -c -o $@ $<
 
+# ── content length ───────────────────────────────────────────────────────────
+
+$(BIN)/run_content_length_tests: build/test_content_length.o
+	@mkdir -p $(BIN)
+	$(CXX) $(CXXFLAGS) -o $@ $^
+
+build/test_content_length.o: controllers/test_content_length.cpp ../http/content_length.hpp
+	@mkdir -p build
+	$(CXX) $(CXXFLAGS) -c -o $@ $<
+
 # ── resource registry ────────────────────────────────────────────────────────
 
 $(BIN)/run_resource_registry_tests: build/test_resource_registry.o build/resource_registry.o
@@ -144,3 +154,4 @@ run: all
 	$(BIN)/run_mcp_service_tests
 	$(BIN)/run_resource_registry_tests
 	$(BIN)/run_fs_service_tests
+	$(BIN)/run_content_length_tests
