@@ -14,7 +14,7 @@ BIN := bin
 
 .PHONY: all clean run
 
-all: $(BIN)/run_tool_registry_tests $(BIN)/run_file_transfer_tests $(BIN)/run_ping_tests $(BIN)/run_mcp_controller_tests $(BIN)/run_mcp_service_tests $(BIN)/run_resource_registry_tests $(BIN)/run_fs_service_tests $(BIN)/run_keep_awake_core_tests
+all: $(BIN)/run_tool_registry_tests $(BIN)/run_file_transfer_tests $(BIN)/run_ping_tests $(BIN)/run_mcp_controller_tests $(BIN)/run_mcp_service_tests $(BIN)/run_resource_registry_tests $(BIN)/run_fs_service_tests $(BIN)/run_keep_awake_core_tests $(BIN)/run_download_tool_tests
 
 # ── tool registry ────────────────────────────────────────────────────────────
 
@@ -27,6 +27,21 @@ build/test_tool_registry.o: tools/test_tool_registry.cpp
 	$(CXX) $(CXXFLAGS) -c -o $@ $<
 
 build/tool_registry.o: ../tools/tool_registry.cpp
+	@mkdir -p build
+	$(CXX) $(CXXFLAGS) -c -o $@ $<
+
+# ── download tool ────────────────────────────────────────────────────────────
+
+$(BIN)/run_download_tool_tests: build/test_download_tool.o build/download_tool.o \
+                                build/tool_registry.o build/fs_service.o
+	@mkdir -p $(BIN)
+	$(CXX) $(CXXFLAGS) -o $@ $^ -lcurl
+
+build/test_download_tool.o: tools/test_download_tool.cpp
+	@mkdir -p build
+	$(CXX) $(CXXFLAGS) -c -o $@ $<
+
+build/download_tool.o: ../tools/download_tool.cpp
 	@mkdir -p build
 	$(CXX) $(CXXFLAGS) -c -o $@ $<
 
