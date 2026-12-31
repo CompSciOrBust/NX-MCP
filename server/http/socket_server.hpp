@@ -21,7 +21,7 @@ class SocketServer : public IServer {
   Mutex   mutex_     = {};
   CondVar cond_      = {};
   bool    suspended_ = false;
-  bool    idle_      = false;  // Run() is parked in WaitWhileSuspended()
+  bool    idle_      = true;  // Run() has not started or is parked
 
   static bool RecvLine(int fd, std::string& out);
   static bool ParseHeaders(int fd, Request& req);

@@ -83,3 +83,7 @@ launcher/romfs/
 
 # test binaries
 server/tests/bin/
+
+# Python bytecode
+__pycache__/
+*.pyc

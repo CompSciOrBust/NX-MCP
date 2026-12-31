@@ -169,8 +169,8 @@ void SocketServer::WaitWhileSuspended() {
     idle_ = true;
     condvarWakeAll(&cond_);
     while (suspended_) condvarWait(&cond_, &mutex_);
-    idle_ = false;
   }
+  idle_ = false;
   mutexUnlock(&mutex_);
 }
 

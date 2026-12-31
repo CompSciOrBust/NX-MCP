@@ -1,12 +1,12 @@
 # NX-MCP
 
-A Nintendo Switch [sysmodule](https://switchbrew.org/wiki/Services_API) that hosts a [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server, letting an LLM control and inspect the console remotely over WiFi.
+A Nintendo Switch [sysmodule](https://switchbrew.org/wiki/Services_API) that hosts a [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server, letting an LLM control and inspect the console remotely over WiFi or USB.
 
 The primary use case is **game and software development**: deploy builds to the SD card, launch and kill titles, inspect running processes, manipulate save data, send controller input to drive test scenarios, and capture screenshots - all from the same AI coding session producing the code. Connect Claude Code (or any MCP client) to your Switch and close the loop between writing code and seeing it run on hardware.
 
 With the context NX-MCP provides, AI agents can autonomously pull crash reports, analyse the stack trace and register state, cross-reference your source and map file, and suggest a fix.
 
-**Quick links:** [Installation](#installation) · [Connecting an MCP client](#connecting-an-mcp-client) · [Available Tools](#available-tools) · [File Transfer](#file-transfer) · [Building from Source](#building-from-source) · [Adding a Tool](#adding-a-tool)
+**Quick links:** [Installation](#installation) · [Setting up over WiFi](#setting-up-over-wifi) · [Setting up over USB](#setting-up-over-usb) · [Available Tools](#available-tools) · [File Transfer](#file-transfer) · [Building from Source](#building-from-source) · [Adding a Tool](#adding-a-tool)
 
 ## Installation
 
@@ -15,7 +15,7 @@ With the context NX-MCP provides, AI agents can autonomously pull crash reports,
 3. Launch it and press **Install**.
 4. Optionally press **Toggle Boot2 Flag** to enable auto-start on boot.
 
-## Connecting an MCP client
+## Setting up over WiFi
 
 The server listens on **port 57331**. It supports the modern `2026-07-28` protocol version as well as the `2025-11-25` and `2025-06-18` legacy versions.
 
@@ -37,6 +37,52 @@ kiro-cli mcp add --name nx-mcp --url http://<switch-ip>:57331/mcp
 For Google Antigravity, open **Plugins > Installed > MCP Servers > Add MCP Server (+) > + Custom** in the Antigravity App and enter `http://<switch-ip>:57331/mcp` as the **Server URL**.
 
 For other tools, ask the AI how to adapt the above for itself.
+
+## Setting up over USB
+
+Connect the Switch to your computer with a USB data cable while the sysmodule is running. The MCP client connects to the Switch through a local Python bridge using the stdio transport.
+
+Download `usb_bridge.py` from the [latest release](https://github.com/CompSciOrBust/NX-MCP/releases/latest) and install PyUSB. PyUSB also requires a libusb backend on the host.
+
+```sh
+python3 -m pip install pyusb
+```
+
+In the examples below, replace `/absolute/path/to/usb_bridge.py` with the location of the downloaded script. If you installed PyUSB in a virtual environment, use that environment's Python executable in place of `python3`.
+
+For Claude Code:
+
+```sh
+claude mcp add --transport stdio nx-mcp-usb -- python3 "/absolute/path/to/usb_bridge.py"
+```
+
+[Claude Code MCP documentation](https://code.claude.com/docs/en/mcp)
+
+For Codex:
+
+```sh
+codex mcp add nx-mcp-usb -- python3 "/absolute/path/to/usb_bridge.py"
+```
+
+For Amazon Kiro:
+
+```sh
+kiro-cli mcp add --name nx-mcp-usb --command python3 --args "/absolute/path/to/usb_bridge.py"
+```
+
+[Kiro CLI MCP documentation](https://kiro.dev/docs/cli/reference/cli-commands/)
+
+For Google Antigravity, use the Antigravity CLI:
+
+```sh
+agy mcp add --type stdio nx-mcp-usb python3 "/absolute/path/to/usb_bridge.py"
+```
+
+[Google Antigravity MCP documentation](https://antigravity.google/docs/mcp/)
+
+For other MCP clients, configure a local stdio server with `python3` as the command and the absolute path to `usb_bridge.py` as its argument.
+
+USB MCP requests are limited to 256 KiB and responses to 4 MiB. USB works independently of the HTTP listener, and the two transports serialize access to tools and file transfers. The streaming `/fs/` endpoints still use HTTP. The bridge defaults to a 120-second timeout per USB response read, which can be adjusted with `--response-timeout-ms` for longer tool calls.
 
 ## Available Tools
 
