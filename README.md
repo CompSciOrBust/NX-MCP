@@ -65,6 +65,10 @@ For other tools, ask the AI how to adapt the above for itself.
 | `fs_crc32` | Compute the CRC32 checksum of a file using hardware acceleration |
 | `fs_zip` | Create a zip archive from a file or directory (recursive), optionally creating missing destination parent directories |
 | `fs_unzip` | Extract a zip archive to a directory, preserving structure |
+| `fs_head` | Read the first `N` lines (default 20) or `N` bytes of a file |
+| `fs_tail` | Read the last `N` lines (default 20) or `N` bytes of a file |
+| `fs_grep` | Stream-search a file for a string, returning matching snippets with surrounding context and byte offsets |
+| `fs_replace` | Perform in-place search-and-replace on a text file (up to 1 MB) |
 
 For `fs_write_file`, `fs_mkdir`, `fs_rename`, and `fs_zip`, set the optional boolean `create_parents` to `true` to create missing parent directories. It defaults to `false`.
 
@@ -128,6 +132,8 @@ For `fs_write_file`, `fs_mkdir`, `fs_rename`, and `fs_zip`, set the optional boo
 | `get_system_info` | Firmware version, Atmosphère version, hardware type, emuMMC status, IP address, system tick |
 | `list_accounts` | All user accounts with UIDs and nicknames |
 | `power` | Reboot or shut down the console |
+| `time_get` | Get the console's current system clock (POSIX timestamp + UTC) and timezone |
+| `time_set` | Set the console's system clock (POSIX timestamp) and/or timezone |
 
 ## File Transfer
 
