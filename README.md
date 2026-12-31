@@ -29,6 +29,13 @@ For Codex:
 codex mcp add nx-mcp --url http://<switch-ip>:57331/mcp
 ```
 
+For Amazon Kiro:
+```
+kiro-cli mcp add --name nx-mcp --url http://<switch-ip>:57331/mcp
+```
+
+For Google Antigravity, open **Plugins > Installed > MCP Servers > Add MCP Server (+) > + Custom** in the Antigravity App and enter `http://<switch-ip>:57331/mcp` as the **Server URL**.
+
 For other tools, ask the AI how to adapt the above for itself.
 
 ## Available Tools
