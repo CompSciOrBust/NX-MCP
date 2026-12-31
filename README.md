@@ -110,6 +110,11 @@ For `fs_write_file`, `fs_mkdir`, `fs_rename`, and `fs_zip`, set the optional boo
 |------|-------------|
 | `nsp_install` | Install an NSP from the SD card into NCM content storage (`sd` or `nand` target; title-key encrypted NSPs not supported) |
 
+### Network
+| Tool | Description |
+|------|-------------|
+| `download_file` | Download a file from an HTTP/HTTPS URL to the device filesystem, with optional custom request `headers` |
+
 ### System
 | Tool | Description |
 |------|-------------|
