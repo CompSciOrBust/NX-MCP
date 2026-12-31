@@ -5,6 +5,7 @@
 
 #include "error_codes.hpp"
 #include "led_notif.hpp"
+#include "mcp_error.hpp"
 #include "mcp_versions.hpp"
 #include "resource_registry.hpp"
 #include "tool_registry.hpp"
@@ -22,26 +23,15 @@ nlohmann::json McpService::Dispatch(const std::string& method,
   if (method == "resources/list") return HandleResourcesList(id);
   if (method == "resources/read") return HandleResourcesRead(params, id);
 
-  return {
-    {"jsonrpc", "2.0"},
-    {"id", id},
-    {"error",
-     {{"code", mcp::errors::kMethodNotFound},
-      {"message", "Method not found"}}}
-  };
+  return mcp::BuildError(id, mcp::errors::kMethodNotFound, "Method not found");
 }
 
 nlohmann::json McpService::HandleInitialize(const nlohmann::json& params,
                                             const nlohmann::json& id) {
   const auto version = params.find("protocolVersion");
   if (version == params.end() || !version->is_string()) {
-    return {
-        {"jsonrpc", "2.0"},
-        {"id", id},
-        {"error",
-         {{"code", mcp::errors::kInvalidParams},
-           {"message", "Invalid protocol version"}}},
-    };
+    return mcp::BuildError(id, mcp::errors::kInvalidParams,
+                           "Invalid protocol version");
   }
   const auto& requested = version->get_ref<const std::string&>();
   const auto& supported = mcp::kLegacyVersions;
@@ -96,25 +86,15 @@ nlohmann::json McpService::HandleToolsList(const nlohmann::json& id) {
 nlohmann::json McpService::HandleToolsCall(const nlohmann::json& params,
                                             const nlohmann::json& id) {
   if (!params.contains("name") || !params["name"].is_string()) {
-    return {
-      {"jsonrpc", "2.0"},
-      {"id", id},
-      {"error",
-       {{"code", mcp::errors::kInvalidParams},
-        {"message", "Invalid params: missing tool name"}}}
-    };
+    return mcp::BuildError(id, mcp::errors::kInvalidParams,
+                           "Invalid params: missing tool name");
   }
 
   const std::string name = params["name"].get<std::string>();
   auto* tool = tools::ToolRegistry::Instance().Get(name);
   if (!tool) {
-    return {
-      {"jsonrpc", "2.0"},
-      {"id", id},
-      {"error",
-       {{"code", mcp::errors::kInvalidParams},
-        {"message", "Unknown tool: " + name}}}
-    };
+    return mcp::BuildError(id, mcp::errors::kInvalidParams,
+                           "Unknown tool: " + name);
   }
 
   const nlohmann::json arguments = params.value("arguments", nlohmann::json::object());
@@ -163,24 +143,14 @@ nlohmann::json McpService::HandleResourcesList(const nlohmann::json& id) {
 nlohmann::json McpService::HandleResourcesRead(const nlohmann::json& params,
                                                 const nlohmann::json& id) {
   if (!params.contains("uri") || !params["uri"].is_string()) {
-    return {
-      {"jsonrpc", "2.0"},
-      {"id", id},
-      {"error",
-       {{"code", mcp::errors::kInvalidParams},
-        {"message", "Invalid params: missing uri"}}}
-    };
+    return mcp::BuildError(id, mcp::errors::kInvalidParams,
+                           "Invalid params: missing uri");
   }
   const std::string uri = params["uri"].get<std::string>();
   const auto* r = ResourceRegistry::Instance().Get(uri);
   if (!r) {
-    return {
-      {"jsonrpc", "2.0"},
-      {"id", id},
-      {"error",
-       {{"code", mcp::errors::kResourceNotFound},
-        {"message", "Resource not found: " + uri}}}
-    };
+    return mcp::BuildError(id, mcp::errors::kResourceNotFound,
+                           "Resource not found: " + uri);
   }
   return {
     {"jsonrpc", "2.0"},

@@ -5,6 +5,7 @@
 #include "ipc_service.hpp"
 #include "led_notif.hpp"
 #include "power_monitor.hpp"
+#include "usb_server.hpp"
 
 #define INNER_HEAP_SIZE 0x400000
 
@@ -76,17 +77,29 @@ int main(int, char*[]) {
   ipc::StartIpcThread();
   WaitForHomeMenu();
 
-  while (R_FAILED(socketInitialize(NULL)))
-    svcSleepThread(kSocketInitRetryNs);
-
   led::Initialize();
 
   auto server = std::make_unique<http::SocketServer>();
   http::SocketServer* socket_server = server.get();
-  power::Start([socket_server] { socket_server->Suspend(); },
-               [socket_server] { socket_server->Resume(); });
+
+  auto usb_server = std::make_unique<usb::UsbServer>();
+  usb::UsbServer* usb_ptr = usb_server.get();
+
+  power::Start(
+      [socket_server, usb_ptr] {
+        usb_ptr->Suspend();
+        socket_server->Suspend();
+      },
+      [socket_server, usb_ptr] {
+        socket_server->Resume();
+        usb_ptr->Resume();
+      });
+  usb_server->Start();
 
   http::App app(std::move(server));
+  while (R_FAILED(socketInitialize(NULL)))
+    svcSleepThread(kSocketInitRetryNs);
+
   app.Run(57331);
   return 0;
 }

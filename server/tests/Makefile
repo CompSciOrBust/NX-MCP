@@ -14,7 +14,7 @@ BIN := bin
 
 .PHONY: all clean run
 
-all: $(BIN)/run_tool_registry_tests $(BIN)/run_file_transfer_tests $(BIN)/run_ping_tests $(BIN)/run_mcp_controller_tests $(BIN)/run_mcp_service_tests $(BIN)/run_resource_registry_tests $(BIN)/run_fs_service_tests $(BIN)/run_download_tool_tests
+all: $(BIN)/run_tool_registry_tests $(BIN)/run_file_transfer_tests $(BIN)/run_ping_tests $(BIN)/run_mcp_controller_tests $(BIN)/run_mcp_service_tests $(BIN)/run_resource_registry_tests $(BIN)/run_fs_service_tests $(BIN)/run_download_tool_tests $(BIN)/run_usb_server_tests
 
 # ── tool registry ────────────────────────────────────────────────────────────
 
@@ -83,6 +83,7 @@ build/ping_controller.o: ../controllers/ping_controller.cpp
 
 $(BIN)/run_mcp_controller_tests: build/test_mcp_controller.o \
                                  build/mcp_controller.o \
+                                 build/mcp_request_handler.o \
                                  build/mock_mcp_service.o
 	@mkdir -p $(BIN)
 	$(CXX) $(CXXFLAGS) -o $@ $^
@@ -95,9 +96,28 @@ build/mcp_controller.o: ../controllers/mcp_controller.cpp
 	@mkdir -p build
 	$(CXX) $(CXXFLAGS) -c -o $@ $<
 
+build/mcp_request_handler.o: ../services/mcp_request_handler.cpp
+	@mkdir -p build
+	$(CXX) $(CXXFLAGS) -c -o $@ $<
+
 build/mock_mcp_service.o: services/mock_mcp_service.cpp
 	@mkdir -p build
 	$(CXX) $(CXXFLAGS) -c -o $@ $<
+
+# ── usb server ──────────────────────────────────────────────────────────────
+
+$(BIN)/run_usb_server_tests: build/test_usb_server.o build/usb_server.o \
+                              build/mcp_request_handler.o build/mock_mcp_service.o
+	@mkdir -p $(BIN)
+	$(CXX) $(CXXFLAGS) -pthread -o $@ $^
+
+build/test_usb_server.o: usb/test_usb_server.cpp usb/switch.h ../usb/usb_protocol.hpp ../usb/usb_server.hpp
+	@mkdir -p build
+	$(CXX) -Iusb $(CXXFLAGS) -pthread -c -o $@ $<
+
+build/usb_server.o: ../usb/usb_server.cpp usb/switch.h ../usb/usb_protocol.hpp ../usb/usb_server.hpp
+	@mkdir -p build
+	$(CXX) -Iusb $(CXXFLAGS) -pthread -c -o $@ $<
 
 # ── mcp service ──────────────────────────────────────────────────────────────
 
@@ -159,3 +179,4 @@ run: all
 	$(BIN)/run_mcp_service_tests
 	$(BIN)/run_resource_registry_tests
 	$(BIN)/run_fs_service_tests
+	$(BIN)/run_usb_server_tests

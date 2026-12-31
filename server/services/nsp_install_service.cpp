@@ -1,6 +1,7 @@
 #include "nsp_install_service.hpp"
 #include "fs_service.hpp"
 #include "led_notif.hpp"
+#include "request_mutex.hpp"
 #include <switch.h>
 #include <cstring>
 #include <cstdio>
@@ -314,6 +315,7 @@ NspInstallStatus NspInstallService::Install(
     size_t /* total_size */,
     uint8_t storage_id,
     std::function<ssize_t(char*, size_t)> on_recv) {
+  std::lock_guard<std::recursive_mutex> lock(RequestMutex());
   led::LedGuard guard;
 
   if (R_FAILED(ncmInitialize()))
