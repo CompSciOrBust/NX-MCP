@@ -75,4 +75,36 @@ class FsUnzipTool : public Tool {
   ToolResult Execute(const nlohmann::json& arguments) override;
 };
 
+class FsHeadTool : public Tool {
+ public:
+  std::string Name() const override;
+  std::string Description() const override;
+  nlohmann::json InputSchema() const override;
+  ToolResult Execute(const nlohmann::json& arguments) override;
+};
+
+class FsTailTool : public Tool {
+ public:
+  std::string Name() const override;
+  std::string Description() const override;
+  nlohmann::json InputSchema() const override;
+  ToolResult Execute(const nlohmann::json& arguments) override;
+};
+
+class FsGrepTool : public Tool {
+ public:
+  std::string Name() const override;
+  std::string Description() const override;
+  nlohmann::json InputSchema() const override;
+  ToolResult Execute(const nlohmann::json& arguments) override;
+};
+
+class FsReplaceTool : public Tool {
+ public:
+  std::string Name() const override;
+  std::string Description() const override;
+  nlohmann::json InputSchema() const override;
+  ToolResult Execute(const nlohmann::json& arguments) override;
+};
+
 }  // namespace tools
