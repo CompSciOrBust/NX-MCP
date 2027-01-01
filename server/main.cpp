@@ -5,6 +5,7 @@
 #include "runtime_config.hpp"
 #include "socket_server.hpp"
 #include "ipc_service.hpp"
+#include "keep_awake.hpp"
 #include "led_notif.hpp"
 #include "power_monitor.hpp"
 #include "usb_server.hpp"
@@ -53,6 +54,7 @@ void __appInit(void) {
 }
 
 void __appExit(void) {
+  keep_awake::Exit();
   led::Exit();
   fsdevUnmountAll();
   fsExit();
@@ -93,12 +95,14 @@ int main(int, char*[]) {
   if (socket_server || usb_ptr) {
     power::Start(
         [socket_server, usb_ptr] {
+          keep_awake::OnSleep();
           if (usb_ptr) usb_ptr->Suspend();
           if (socket_server) socket_server->Suspend();
         },
         [socket_server, usb_ptr] {
           if (socket_server) socket_server->Resume();
           if (usb_ptr) usb_ptr->Resume();
+          keep_awake::OnWake();
         });
   }
   if (usb_server) usb_server->Start();

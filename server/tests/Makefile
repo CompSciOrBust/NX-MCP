@@ -14,7 +14,7 @@ BIN := bin
 
 .PHONY: all clean run
 
-all: $(BIN)/run_module_port_tests $(BIN)/run_network_status_tests $(BIN)/run_tool_registry_tests $(BIN)/run_file_transfer_tests $(BIN)/run_ping_tests $(BIN)/run_mcp_controller_tests $(BIN)/run_mcp_service_tests $(BIN)/run_resource_registry_tests $(BIN)/run_fs_service_tests $(BIN)/run_download_tool_tests $(BIN)/run_usb_server_tests $(BIN)/run_server_config_tests $(BIN)/run_content_length_tests
+all: $(BIN)/run_tool_registry_tests $(BIN)/run_file_transfer_tests $(BIN)/run_ping_tests $(BIN)/run_mcp_controller_tests $(BIN)/run_mcp_service_tests $(BIN)/run_resource_registry_tests $(BIN)/run_fs_service_tests $(BIN)/run_keep_awake_core_tests $(BIN)/run_download_tool_tests $(BIN)/run_usb_server_tests $(BIN)/run_server_config_tests $(BIN)/run_module_port_tests $(BIN)/run_network_status_tests $(BIN)/run_content_length_tests
 
 # ── module port tool ─────────────────────────────────────────────────────────
 
@@ -216,6 +216,16 @@ build/resource_registry.o: ../services/resource_registry.cpp
 	@mkdir -p build
 	$(CXX) $(CXXFLAGS) -c -o $@ $<
 
+# ── keep awake core ──────────────────────────────────────────────────────────
+
+$(BIN)/run_keep_awake_core_tests: build/test_keep_awake_core.o
+	@mkdir -p $(BIN)
+	$(CXX) $(CXXFLAGS) -o $@ $^
+
+build/test_keep_awake_core.o: services/test_keep_awake_core.cpp ../services/keep_awake_core.hpp
+	@mkdir -p build
+	$(CXX) $(CXXFLAGS) -c -o $@ $<
+
 # ─────────────────────────────────────────────────────────────────────────────
 
 clean:
@@ -231,6 +241,7 @@ run: all
 	$(BIN)/run_mcp_service_tests
 	$(BIN)/run_resource_registry_tests
 	$(BIN)/run_fs_service_tests
+	$(BIN)/run_keep_awake_core_tests
 	$(BIN)/run_download_tool_tests
 	$(BIN)/run_usb_server_tests
 	$(BIN)/run_server_config_tests
