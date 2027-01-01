@@ -17,7 +17,7 @@ With the context NX-MCP provides, AI agents can autonomously pull crash reports,
 
 ## Setting up over WiFi
 
-The server listens on **port 57331**. It supports the modern `2026-07-28` protocol version as well as the `2025-11-25` and `2025-06-18` legacy versions.
+The default HTTP listen port is **57331**. If you change it in the module settings, substitute the configured port in the examples below. The module supports the modern `2026-07-28` protocol version as well as the `2025-11-25` and `2025-06-18` legacy versions.
 
 For Claude Code:
 ```

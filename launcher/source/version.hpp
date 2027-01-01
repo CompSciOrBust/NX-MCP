@@ -1,7 +1,10 @@
 #pragma once
+
 #include <switch.h>
 
-// Must match mcp::Version in server/mcp_versions.hpp
+#include "server_config.hpp"
+
+// Must match mcp::Version in server/mcp_versions.hpp.
 struct Version {
   u8 major_;
   u8 minor_;
@@ -9,7 +12,14 @@ struct Version {
   u8 pad_;
 };
 
-// Must match mcp::kServerVersionInfo in server/mcp_versions.hpp
 constexpr Version kExpectedVersion = {1, 1, 0, 0};
 
-bool QueryModuleVersion(Version* out);
+struct ModuleInfo {
+  bool running = false;
+  Version version = {};
+  bool config_available = false;
+  mcp::ServerConfig config;
+};
+
+bool IsOutdated(const ModuleInfo& module);
+ModuleInfo QueryModuleInfo();

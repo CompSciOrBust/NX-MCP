@@ -68,7 +68,7 @@ inline constexpr const char* kInstructions =
     "Homebrew: to boot into hbmenu, press A to launch a game then immediately press and "
     "hold R throughout the entire launch sequence. Always use hid_sequence for this.\n"
     "\n"
-    "Server health: curl http://<ip>:57331/ping — a live server returns \"pong\".\n"
+    "Module health: curl http://<ip>:<port>/ping (default port 57331) — a live module returns \"pong\".\n"
     "\n"
     "Detailed documentation is available as MCP resources — fetch them as needed:\n"
     "  nxmcp://docs/file-transfer       HTTP endpoints for download, upload, and NSP install\n"

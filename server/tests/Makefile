@@ -14,7 +14,7 @@ BIN := bin
 
 .PHONY: all clean run
 
-all: $(BIN)/run_tool_registry_tests $(BIN)/run_file_transfer_tests $(BIN)/run_ping_tests $(BIN)/run_mcp_controller_tests $(BIN)/run_mcp_service_tests $(BIN)/run_resource_registry_tests $(BIN)/run_fs_service_tests $(BIN)/run_download_tool_tests $(BIN)/run_usb_server_tests
+all: $(BIN)/run_tool_registry_tests $(BIN)/run_file_transfer_tests $(BIN)/run_ping_tests $(BIN)/run_mcp_controller_tests $(BIN)/run_mcp_service_tests $(BIN)/run_resource_registry_tests $(BIN)/run_fs_service_tests $(BIN)/run_download_tool_tests $(BIN)/run_usb_server_tests $(BIN)/run_server_config_tests
 
 # ── tool registry ────────────────────────────────────────────────────────────
 
@@ -152,6 +152,20 @@ build/fs_service.o: ../services/fs_service.cpp
 	@mkdir -p build
 	$(CXX) $(CXXFLAGS) -c -o $@ $<
 
+# ── shared server config ─────────────────────────────────────────────────────
+
+$(BIN)/run_server_config_tests: build/test_server_config.o build/server_config.o
+	@mkdir -p $(BIN)
+	$(CXX) $(CXXFLAGS) -o $@ $^
+
+build/test_server_config.o: services/test_server_config.cpp ../../common/server_config.hpp
+	@mkdir -p build
+	$(CXX) $(CXXFLAGS) -c -o $@ $<
+
+build/server_config.o: ../../common/server_config.cpp ../../common/server_config.hpp
+	@mkdir -p build
+	$(CXX) $(CXXFLAGS) -c -o $@ $<
+
 # ── resource registry ────────────────────────────────────────────────────────
 
 $(BIN)/run_resource_registry_tests: build/test_resource_registry.o build/resource_registry.o
@@ -179,4 +193,6 @@ run: all
 	$(BIN)/run_mcp_service_tests
 	$(BIN)/run_resource_registry_tests
 	$(BIN)/run_fs_service_tests
+	$(BIN)/run_download_tool_tests
 	$(BIN)/run_usb_server_tests
+	$(BIN)/run_server_config_tests

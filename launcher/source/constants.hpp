@@ -19,5 +19,4 @@ constexpr char   kLegacyBoot2FlagsDir[] = "sdmc:/atmosphere/contents/01000000000
 constexpr char   kLegacyBoot2FlagPath[] = "sdmc:/atmosphere/contents/0100000000057331/flags/boot2.flag";
 
 constexpr u16    kUploadPort      = 7332;
-constexpr u16    kServerPort      = 57331;
 constexpr size_t kUploadChunk     = 65536;

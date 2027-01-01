@@ -15,14 +15,14 @@ SERVER_DIR	:=	../server
 
 TARGET		:=	$(notdir $(CURDIR))
 BUILD		:=	build
-SOURCES		:=	source \
+SOURCES		:=	source ../common \
 				$(ARRIBA_DIR)/source \
 				$(ARRIBA_DIR)/source/input \
 				$(ARRIBA_DIR)/source/font \
 				$(ARRIBA_DIR)/source/primitives \
 				$(ARRIBA_DIR)/source/elements
 DATA		:=	data
-INCLUDES	:=	../common \
+INCLUDES	:=	../common ../vendor/json/single_include \
 				$(ARRIBA_DIR)/include \
 				$(ARRIBA_DIR)/include/elements \
 				$(ARRIBA_DIR)/include/font \
@@ -143,6 +143,7 @@ all: $(BUILD)
 prepare-romfs:
 	@mkdir -p $(TOPDIR)/romfs
 	@cp $(TOPDIR)/$(ARRIBA_DIR)/romfs/*.glsl $(TOPDIR)/romfs/
+	@cp $(TOPDIR)/shaders/*.glsl $(TOPDIR)/romfs/
 	@$(MAKE) --no-print-directory -C $(TOPDIR)/$(SERVER_DIR)
 	@cp $(TOPDIR)/$(SERVER_DIR)/exefs.nsp $(TOPDIR)/romfs/exefs.nsp
 
@@ -173,9 +174,9 @@ ifeq ($(strip $(APP_JSON)),)
 all	:	$(OUTPUT).nro
 
 ifeq ($(strip $(NO_NACP)),)
-$(OUTPUT).nro	:	$(OUTPUT).elf $(OUTPUT).nacp
+$(OUTPUT).nro	:	$(OUTPUT).elf $(OUTPUT).nacp $(TOPDIR)/$(ROMFS)/exefs.nsp
 else
-$(OUTPUT).nro	:	$(OUTPUT).elf
+$(OUTPUT).nro	:	$(OUTPUT).elf $(TOPDIR)/$(ROMFS)/exefs.nsp
 endif
 
 else

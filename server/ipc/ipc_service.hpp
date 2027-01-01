@@ -1,7 +1,9 @@
 #pragma once
 
+#include "server_config.hpp"
+
 namespace ipc {
 
-void StartIpcThread();
+void StartIpcThread(const mcp::ServerConfig& config);
 
 }  // namespace ipc
