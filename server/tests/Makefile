@@ -191,6 +191,8 @@ build/test_server_config.o: services/test_server_config.cpp ../../common/server_
 	$(CXX) $(CXXFLAGS) -c -o $@ $<
 
 build/server_config.o: ../../common/server_config.cpp ../../common/server_config.hpp
+	@mkdir -p build
+	$(CXX) $(CXXFLAGS) -c -o $@ $<
 
 # ── content length ───────────────────────────────────────────────────────────
 

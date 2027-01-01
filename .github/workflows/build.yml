@@ -14,6 +14,10 @@ jobs:
       # The host tests only need nlohmann/json and Catch2, not Arriba.
       - name: Fetch test submodules
         run: git submodule update --init --depth 1 vendor/json vendor/catch2
+      - name: Install host test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libcurl4-openssl-dev
       - name: Run tests
         run: make -C server/tests run
 
@@ -35,7 +39,7 @@ jobs:
       - name: Install Switch portlibs
         run: >
           dkp-pacman -Syu --noconfirm --needed
-          switch-zlib switch-bzip2 switch-freetype switch-harfbuzz switch-libpng
+          switch-zlib switch-curl switch-bzip2 switch-freetype switch-harfbuzz switch-libpng
           switch-glfw switch-mesa switch-libdrm_nouveau switch-glad
           switch-pkg-config
       # Building the launcher also builds server/exefs.nsp and bundles it into
