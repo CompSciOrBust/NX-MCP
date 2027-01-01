@@ -1,4 +1,5 @@
 #pragma once
+#include <atomic>
 #include <switch.h>
 #include "server.hpp"
 
@@ -14,6 +15,8 @@ class SocketServer : public IServer {
   // lets Run() recreate the listener.
   void Suspend();
   void Resume();
+  void Stop();
+  bool IsStopped() const { return stopped_.load(); }
 
  private:
   Handler handler_;
@@ -21,6 +24,7 @@ class SocketServer : public IServer {
   Mutex   mutex_     = {};
   CondVar cond_      = {};
   bool    suspended_ = false;
+  std::atomic<bool> stopped_{false};
   bool    idle_      = true;  // Run() has not started or is parked
 
   static bool RecvLine(int fd, std::string& out);

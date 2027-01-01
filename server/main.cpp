@@ -1,3 +1,4 @@
+#ifndef __SWITCH2__
 #include <switch.h>
 #include <memory>
 #include "app.hpp"
@@ -120,3 +121,5 @@ int main(int, char*[]) {
   app.Run(config.port);
   return 0;
 }
+
+#endif  // __SWITCH2__

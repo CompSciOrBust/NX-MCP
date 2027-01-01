@@ -4,6 +4,16 @@
 
 namespace led {
 
+#ifdef __SWITCH2__
+// Switch 2 has no notification LED.
+void Initialize() {}
+void Exit() {}
+void LedOn() {}
+void LedOff() {}
+LedGuard::LedGuard() = default;
+LedGuard::~LedGuard() = default;
+#else
+
 // 500ms minimum on-time so fast tools produce a visible flash.
 static constexpr u64 kMinOnNs = 500'000'000ULL;
 
@@ -103,5 +113,7 @@ LedGuard::~LedGuard() {
       ;
   }
 }
+
+#endif  // __SWITCH2__
 
 }  // namespace led

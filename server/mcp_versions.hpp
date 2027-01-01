@@ -55,6 +55,19 @@ inline constexpr VersionStr kVersionStr{
 inline constexpr const char* kServerVersion = detail::kVersionStr.buf;
 
 inline constexpr const char* kInstructions =
+#ifdef __SWITCH2__
+    "You are connected to a Nintendo Switch 2 running Horizon OS via the NX-MCP kaiHEN plugin.\n"
+    "The HTTP transport and MCP discovery are supported; individual tools and USB are pending Switch 2 validation.\n"
+    "\n"
+    "Filesystem — use the sdmc:/ prefix for all FS tool paths:\n"
+    "  sdmc:/                            SD card root\n"
+    "  sdmc:/kaihen/plugins/             kaiHEN native plugins\n"
+    "  sdmc:/kaihen/contents/            kaiHEN LayeredFS patches\n"
+    "  sdmc:/kaihen/config/              kaiHEN configuration\n"
+    "  sdmc:/switch/                     homebrew NRO applications\n"
+    "\n"
+    "The detailed MCP resources currently describe the Switch 1 environment.\n"
+#else
     "You are connected to a Nintendo Switch running Horizon OS via the NX-MCP sysmodule "
     "(title ID 0x4200000000057331), loaded by Atmosphère custom firmware.\n"
     "\n"
@@ -67,6 +80,7 @@ inline constexpr const char* kInstructions =
     "\n"
     "Homebrew: to boot into hbmenu, press A to launch a game then immediately press and "
     "hold R throughout the entire launch sequence. Always use hid_sequence for this.\n"
+#endif
     "\n"
     "Module health: curl http://<ip>:<port>/ping (default port 57331) — a live module returns \"pong\".\n"
     "\n"

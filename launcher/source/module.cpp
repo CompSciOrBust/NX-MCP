@@ -6,6 +6,77 @@
 #include <unistd.h>
 #include <switch.h>
 
+#ifdef __SWITCH2__
+#include "kaihen_module.hpp"
+
+namespace {
+
+constexpr int kMaxPollAttempts = 300;
+constexpr s64 kPollIntervalNs = 100'000'000LL;
+
+std::string RunPluginAction(HenPluginAction action) {
+  Service hen = {};
+  Result rc = kaihen::OpenHen(&hen);
+  HenPluginActionStatus status = {};
+  if (R_SUCCEEDED(rc)) {
+    rc = henRunPluginAction(&hen, &kaihen::kPluginName, action);
+    for (int i = 0; R_SUCCEEDED(rc) && i < kMaxPollAttempts; ++i) {
+      rc = henGetPluginActionStatus(&hen, &status);
+      if (R_FAILED(rc) || status.phase == HenPluginActionPhase_Finished) break;
+      svcSleepThread(kPollIntervalNs);
+    }
+    serviceClose(&hen);
+  }
+  if (R_SUCCEEDED(rc)) {
+    if (status.phase != HenPluginActionPhase_Finished)
+      return "Plugin action is still in progress";
+    rc = status.result;
+    if (R_SUCCEEDED(rc)) {
+      if (status.outcome == HenPluginOutcome_Stopped) return "Plugin stopped";
+      if (status.outcome == HenPluginOutcome_Published) return "Plugin started";
+      if (status.outcome == HenPluginOutcome_Running)
+        return "Plugin running (IPC unavailable)";
+      if (status.outcome == HenPluginOutcome_NotReady)
+        return "Plugin started but did not signal ready";
+      return "Plugin started (service unavailable)";
+    }
+  }
+  char message[96];
+  snprintf(message, sizeof(message), "Plugin action failed: 0x%08X (stage %u)",
+           rc, status.stage);
+  return message;
+}
+
+}  // namespace
+
+std::string ModuleRestart() {
+  return RunPluginAction(HenPluginAction_Restart);
+}
+
+std::string ModuleKill() {
+  return RunPluginAction(HenPluginAction_Stop);
+}
+
+bool AutoStartEnabled() {
+  return access(kBootFlagPath, F_OK) != 0;
+}
+
+std::string ToggleAutoStart() {
+  if (!AutoStartEnabled()) {
+    return remove(kBootFlagPath) == 0 ?
+        "Auto-start enabled" : "Failed to enable auto-start";
+  }
+  mkdir(kBootFlagsDir, 0777);
+  FILE* file = fopen(kBootFlagPath, "w");
+  if (!file) return "Failed to disable auto-start";
+  return fclose(file) == 0 ? "Auto-start disabled" : "Failed to disable auto-start";
+}
+
+bool MigrateLegacyInstall() {
+  return false;
+}
+#else
+
 namespace {
 
 constexpr int kMaxPollAttempts = 50;
@@ -92,20 +163,20 @@ std::string ModuleKill() {
   return buf;
 }
 
-bool Boot2Enabled() {
-  return access(kBoot2FlagPath, F_OK) == 0;
+bool AutoStartEnabled() {
+  return access(kBootFlagPath, F_OK) == 0;
 }
 
-std::string ToggleBoot2Flag() {
-  if (Boot2Enabled()) {
-    return remove(kBoot2FlagPath) == 0 ?
-        "Boot2 disabled" : "Failed to remove boot2 flag";
+std::string ToggleAutoStart() {
+  if (AutoStartEnabled()) {
+    return remove(kBootFlagPath) == 0 ?
+        "Auto-start disabled" : "Failed to disable auto-start";
   }
 
-  mkdir(kBoot2FlagsDir, 0777);
-  FILE* file = fopen(kBoot2FlagPath, "w");
-  if (!file) return "Failed to create boot2 flag";
-  return fclose(file) == 0 ? "Boot2 enabled" : "Failed to create boot2 flag";
+  mkdir(kBootFlagsDir, 0777);
+  FILE* file = fopen(kBootFlagPath, "w");
+  if (!file) return "Failed to enable auto-start";
+  return fclose(file) == 0 ? "Auto-start enabled" : "Failed to enable auto-start";
 }
 
 bool MigrateLegacyInstall() {
@@ -125,9 +196,11 @@ bool MigrateLegacyInstall() {
 
   if (has_boot2) {
     mkdir(kModuleDir, 0777);
-    mkdir(kBoot2FlagsDir, 0777);
-    FILE* f = fopen(kBoot2FlagPath, "w");
+    mkdir(kBootFlagsDir, 0777);
+    FILE* f = fopen(kBootFlagPath, "w");
     if (f) fclose(f);
   }
   return true;
 }
+
+#endif  // __SWITCH2__

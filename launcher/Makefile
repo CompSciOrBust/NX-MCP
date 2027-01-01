@@ -17,6 +17,7 @@ BUILD := build
 ROMFS := romfs
 CPU := -march=armv8-a+crc+crypto -mtune=cortex-a57
 GRAPHICS_LIBS := -lglfw3 -lEGL -lglapi -ldrm_nouveau
+MODULE_FILE := exefs.nsp
 else ifeq ($(PLATFORM),switch2)
 include $(DEVKITPRO)/libounce/switch2_rules
 TARGET := launcher-switch2
@@ -24,6 +25,7 @@ BUILD := build-switch2
 ROMFS := $(BUILD)/romfs
 CPU := $(SWITCH2_CPU)
 GRAPHICS_LIBS := -lglfw3 -lEGL
+MODULE_FILE := nx-mcp.nso
 else
 $(error Unsupported PLATFORM "$(PLATFORM)"; use switch1 or switch2)
 endif
@@ -54,17 +56,31 @@ APP_VERSION	:=	1.1.0
 #---------------------------------------------------------------------------------
 ARCH	:=	$(CPU) -mtp=soft -fPIE
 
+# Prefer the platform-specific pkg-config wrapper. Fall back to the host
+# executable with its search path restricted to the selected target libraries.
+ifeq ($(PLATFORM),switch2)
+FREETYPE_PKG_CONFIG := $(PORTLIBS_SWITCH2)/bin/aarch64-none-elf-pkg-config
+TARGET_PKG_CONFIG_LIBDIR := $(PORTLIBS_SWITCH2)/lib/pkgconfig:$(PORTLIBS)/lib/pkgconfig
+else
+FREETYPE_PKG_CONFIG := $(PORTLIBS)/bin/aarch64-none-elf-pkg-config
+TARGET_PKG_CONFIG_LIBDIR := $(PORTLIBS)/lib/pkgconfig
+endif
+
+ifeq ($(wildcard $(FREETYPE_PKG_CONFIG)),)
+FREETYPE_PKG_CONFIG := env PKG_CONFIG_DIR= PKG_CONFIG_PATH= PKG_CONFIG_SYSROOT_DIR= PKG_CONFIG_LIBDIR="$(TARGET_PKG_CONFIG_LIBDIR)" pkg-config --static
+endif
+
 CFLAGS	:=	-g -Wall -O2 -ffunction-sections \
 			$(ARCH) $(DEFINES)
 
 CFLAGS	+=	$(INCLUDE) -D__SWITCH__
 
-CXXFLAGS	:=	$(CFLAGS) -fno-rtti -fno-exceptions `aarch64-none-elf-pkg-config --cflags freetype2`
+CXXFLAGS	:=	$(CFLAGS) -fno-rtti -fno-exceptions `$(FREETYPE_PKG_CONFIG) --cflags freetype2`
 
 ASFLAGS	:=	-g $(ARCH)
 LDFLAGS	=	-specs=$(LIBNX)/switch.specs -g $(ARCH) -Wl,-Map,$(notdir $*.map)
 
-LIBS	:=	`aarch64-none-elf-pkg-config --libs freetype2` -lharfbuzz -lpng -lbz2 -lz -lglad $(GRAPHICS_LIBS) -lnx -lm
+LIBS	:=	`$(FREETYPE_PKG_CONFIG) --libs freetype2` -lharfbuzz -lpng -lbz2 -lz -lglad $(GRAPHICS_LIBS) -lnx -lm
 
 #---------------------------------------------------------------------------------
 LIBDIRS	:= $(PORTLIBS) $(LIBNX)
@@ -160,8 +176,8 @@ prepare-romfs:
 	@mkdir -p $(TOPDIR)/$(ROMFS)
 	@cp $(TOPDIR)/$(ARRIBA_DIR)/romfs/*.glsl $(TOPDIR)/$(ROMFS)/
 	@cp $(TOPDIR)/shaders/*.glsl $(TOPDIR)/$(ROMFS)/
-	@$(MAKE) --no-print-directory -C $(TOPDIR)/$(SERVER_DIR) LIBNX=$(DEVKITPRO)/libnx
-	@cp $(TOPDIR)/$(SERVER_DIR)/exefs.nsp $(TOPDIR)/$(ROMFS)/exefs.nsp
+	@$(MAKE) --no-print-directory -C $(TOPDIR)/$(SERVER_DIR) PLATFORM=$(PLATFORM)
+	@cp $(TOPDIR)/$(SERVER_DIR)/$(MODULE_FILE) $(TOPDIR)/$(ROMFS)/$(MODULE_FILE)
 
 $(BUILD): prepare-romfs
 	@[ -d $@ ] || mkdir -p $@
@@ -190,9 +206,9 @@ ifeq ($(strip $(APP_JSON)),)
 all	:	$(OUTPUT).nro
 
 ifeq ($(strip $(NO_NACP)),)
-$(OUTPUT).nro	:	$(OUTPUT).elf $(OUTPUT).nacp $(TOPDIR)/$(ROMFS)/exefs.nsp
+$(OUTPUT).nro	:	$(OUTPUT).elf $(OUTPUT).nacp $(TOPDIR)/$(ROMFS)/$(MODULE_FILE)
 else
-$(OUTPUT).nro	:	$(OUTPUT).elf $(TOPDIR)/$(ROMFS)/exefs.nsp
+$(OUTPUT).nro	:	$(OUTPUT).elf $(TOPDIR)/$(ROMFS)/$(MODULE_FILE)
 endif
 
 else

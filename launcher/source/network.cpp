@@ -20,6 +20,47 @@ namespace {
 
 char chunk[kUploadChunk];
 
+const std::string kModuleTempPath = std::string(kModulePath) + ".tmp";
+const std::string kModuleBackupPath = std::string(kModulePath) + ".rollback";
+
+bool FinishModuleWrite(bool ok) {
+  #ifdef __SWITCH2__
+  // HEN loads an NSO and creates the NSP itself. Reject a Switch 1 NSP here.
+  if (ok) {
+    FILE* file = fopen(kModuleTempPath.c_str(), "rb");
+    constexpr char kNsoMagic[] = "NSO0";
+    char magic[sizeof(kNsoMagic) - 1];
+    ok = file && fread(magic, 1, sizeof(magic), file) == sizeof(magic) &&
+         memcmp(magic, kNsoMagic, sizeof(magic)) == 0;
+    if (file) fclose(file);
+  }
+  #endif
+  if (!ok) {
+    unlink(kModuleTempPath.c_str());
+    return false;
+  }
+  if (rename(kModuleTempPath.c_str(), kModulePath) == 0) {
+    unlink(kModuleBackupPath.c_str());
+    return true;
+  }
+
+  // FAT filesystems may reject replacing an existing destination with rename.
+  struct stat existing {};
+  if (stat(kModulePath, &existing) != 0 || !S_ISREG(existing.st_mode) ||
+      (unlink(kModuleBackupPath.c_str()) != 0 && errno != ENOENT) ||
+      rename(kModulePath, kModuleBackupPath.c_str()) != 0) {
+    unlink(kModuleTempPath.c_str());
+    return false;
+  }
+  if (rename(kModuleTempPath.c_str(), kModulePath) == 0) {
+    unlink(kModuleBackupPath.c_str());
+    return true;
+  }
+  rename(kModuleBackupPath.c_str(), kModulePath);
+  unlink(kModuleTempPath.c_str());
+  return false;
+}
+
 ssize_t RecvLine(int fd, char* buf, size_t max) {
   size_t n = 0;
   char c;
@@ -94,7 +135,7 @@ static bool HandleUpload(int fd) {
     return false;
   }
 
-  FILE* f = fopen(kNspPath, "wb");
+  FILE* f = fopen(kModuleTempPath.c_str(), "wb");
   if (!f) {
     SendResponse(fd, http::errors::kInternalServerError);
     return false;
@@ -109,7 +150,8 @@ static bool HandleUpload(int fd) {
     if (fwrite(chunk, 1, (size_t)got, f) != (size_t)got) { ok = false; break; }
     remaining -= (size_t)got;
   }
-  fclose(f);
+  if (fclose(f) != 0) ok = false;
+  ok = FinishModuleWrite(ok);
 
   SendResponse(fd, ok ? 200 : http::errors::kInternalServerError);
   return ok;
@@ -150,15 +192,20 @@ UploadResult PollUploadServer(int& fd, const std::function<void()>& on_start) {
   return ok ? UploadResult::kSuccess : UploadResult::kFailed;
 }
 
-bool InstallNsp() {
+bool InstallModule() {
+  #ifdef __SWITCH2__
+  mkdir("sdmc:/kaihen", 0777);
+  mkdir("sdmc:/kaihen/plugins", 0777);
+  #else
   mkdir("sdmc:/atmosphere", 0777);
   mkdir("sdmc:/atmosphere/contents", 0777);
+  #endif
   mkdir(kModuleDir, 0777);
 
-  FILE* src = fopen("romfs:/exefs.nsp", "rb");
+  FILE* src = fopen(kBundledModulePath, "rb");
   if (!src) return false;
 
-  FILE* dst = fopen(kNspPath, "wb");
+  FILE* dst = fopen(kModuleTempPath.c_str(), "wb");
   if (!dst) { fclose(src); return false; }
 
   bool ok = true;
@@ -166,10 +213,10 @@ bool InstallNsp() {
   while ((n = fread(chunk, 1, kUploadChunk, src)) > 0) {
     if (fwrite(chunk, 1, n, dst) != n) { ok = false; break; }
   }
+  if (ferror(src)) ok = false;
   fclose(src);
-  fclose(dst);
-  if (!ok) remove(kNspPath);
-  return ok;
+  if (fclose(dst) != 0) ok = false;
+  return FinishModuleWrite(ok);
 }
 
 int SetupUploadServer() {
