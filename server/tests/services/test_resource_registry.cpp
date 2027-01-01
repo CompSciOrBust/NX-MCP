@@ -44,6 +44,7 @@ TEST_CASE("ResourceRegistry: All built-in docs are present") {
     return false;
   };
   REQUIRE(has("nxmcp://docs/file-transfer"));
+  REQUIRE(has("nxmcp://docs/network"));
   REQUIRE(has("nxmcp://docs/nsp-install"));
   REQUIRE(has("nxmcp://docs/save-data"));
   REQUIRE(has("nxmcp://docs/process-model"));

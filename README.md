@@ -170,12 +170,15 @@ For `fs_write_file`, `fs_mkdir`, `fs_rename`, and `fs_zip`, set the optional boo
 ### Network
 | Tool | Description |
 |------|-------------|
+| `get_module_port` | Running module’s configured HTTP port and whether networking is enabled; saved settings take effect after restart |
+| `get_network_status` | Wireless enabled state, connection type and status, Wi-Fi signal bars, and IPv4 address; unavailable fields are null with service errors |
+| `airplane_mode` | Enable or disable airplane mode with `enabled`, or omit it to toggle; enabling may disconnect Wi-Fi clients |
 | `download_file` | Download a file from an HTTP/HTTPS URL to the device filesystem, with optional custom request `headers` |
 
 ### System
 | Tool | Description |
 |------|-------------|
-| `get_system_info` | Firmware version, Atmosphère version, hardware type, emuMMC status, IP address, system tick |
+| `get_system_info` | Firmware version, Atmosphère version, hardware type, emuMMC status, system tick |
 | `list_accounts` | All user accounts with UIDs and nicknames |
 | `power` | Reboot or shut down the console |
 | `time_get` | Get the console's current system clock (POSIX timestamp + UTC) and timezone |

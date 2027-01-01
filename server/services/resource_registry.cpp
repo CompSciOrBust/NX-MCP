@@ -33,7 +33,8 @@ ResourceRegistry::ResourceRegistry() {
     "\n"
     "All three endpoints stream in 64 KB chunks. Arbitrarily large files are supported.\n"
     "Prefer these over fs_ MCP tools for large files to avoid loading content into context.\n"
-    "Use the configured HTTP port (57331 by default).\n"
+    "Use get_network_status to find the IPv4 address and get_module_port to find\n"
+    "the configured HTTP port and whether networking is enabled.\n"
     "Spaces and brackets in sdmc paths must be URL-encoded (%20, %5B, %5D).\n"
     "\n"
     "Download — stream a file from the SD card to the local machine:\n"
@@ -47,6 +48,31 @@ ResourceRegistry::ResourceRegistry() {
     "    -H \"Content-Type: application/octet-stream\" --data-binary @<local.nsp>\n"
     "  storage=sd (default) or storage=nand\n"
     "  See nxmcp://docs/nsp-install for full details and limitations.\n"
+  });
+
+  Register({
+    "nxmcp://docs/network",
+    "Network Status and Airplane Mode",
+    "Inspect network connectivity and control airplane mode",
+    "text/plain",
+    "NETWORK STATUS AND AIRPLANE MODE\n"
+    "\n"
+    "get_module_port returns the running configuration as JSON: port and\n"
+    "network_enabled. Saved changes take effect after restarting the module.\n"
+    "\n"
+    "get_network_status takes no arguments. Its JSON text result contains:\n"
+    "  wireless_enabled   Whether wireless communication is enabled\n"
+    "  connection_type    wifi, ethernet, or unknown\n"
+    "  connection_status  connecting, connected, or unknown\n"
+    "  signal_bars        Wi-Fi signal strength from 0 to 3\n"
+    "  ip_address         Current IPv4 address\n"
+    "  errors             Service result codes for unavailable data\n"
+    "Unavailable fields are null; signal_bars is null for Ethernet.\n"
+    "Use get_network_status, not get_system_info, to obtain the IP address.\n"
+    "\n"
+    "airplane_mode accepts enabled=true or enabled=false; omit enabled to toggle.\n"
+    "Enabling airplane mode may disconnect an HTTP client using Wi-Fi. Use USB\n"
+    "to inspect network status or disable airplane mode while Wi-Fi is down.\n"
   });
 
   Register({
