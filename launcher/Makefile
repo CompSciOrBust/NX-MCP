@@ -7,14 +7,31 @@ $(error "Please set DEVKITPRO in your environment. export DEVKITPRO=<path to>/de
 endif
 
 TOPDIR ?= $(CURDIR)
+
+PLATFORM ?= switch1
+
+ifeq ($(PLATFORM),switch1)
 include $(DEVKITPRO)/libnx/switch_rules
+TARGET := launcher
+BUILD := build
+ROMFS := romfs
+CPU := -march=armv8-a+crc+crypto -mtune=cortex-a57
+GRAPHICS_LIBS := -lglfw3 -lEGL -lglapi -ldrm_nouveau
+else ifeq ($(PLATFORM),switch2)
+include $(DEVKITPRO)/libounce/switch2_rules
+TARGET := launcher-switch2
+BUILD := build-switch2
+ROMFS := $(BUILD)/romfs
+CPU := $(SWITCH2_CPU)
+GRAPHICS_LIBS := -lglfw3 -lEGL
+else
+$(error Unsupported PLATFORM "$(PLATFORM)"; use switch1 or switch2)
+endif
 
 #---------------------------------------------------------------------------------
 ARRIBA_DIR	:=	../vendor/Arriba
 SERVER_DIR	:=	../server
 
-TARGET		:=	$(notdir $(CURDIR))
-BUILD		:=	build
 SOURCES		:=	source ../common \
 				$(ARRIBA_DIR)/source \
 				$(ARRIBA_DIR)/source/input \
@@ -28,7 +45,6 @@ INCLUDES	:=	../common ../vendor/json/single_include \
 				$(ARRIBA_DIR)/include/font \
 				$(ARRIBA_DIR)/include/input \
 				$(ARRIBA_DIR)/include/primitives
-ROMFS		:=	romfs
 APP_TITLE	:=	NX-MCP Launcher
 APP_AUTHOR	:=	CompSciOrBust
 APP_VERSION	:=	1.1.0
@@ -36,7 +52,7 @@ APP_VERSION	:=	1.1.0
 #---------------------------------------------------------------------------------
 # options for code generation
 #---------------------------------------------------------------------------------
-ARCH	:=	-march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE
+ARCH	:=	$(CPU) -mtp=soft -fPIE
 
 CFLAGS	:=	-g -Wall -O2 -ffunction-sections \
 			$(ARCH) $(DEFINES)
@@ -46,9 +62,9 @@ CFLAGS	+=	$(INCLUDE) -D__SWITCH__
 CXXFLAGS	:=	$(CFLAGS) -fno-rtti -fno-exceptions `aarch64-none-elf-pkg-config --cflags freetype2`
 
 ASFLAGS	:=	-g $(ARCH)
-LDFLAGS	=	-specs=$(DEVKITPRO)/libnx/switch.specs -g $(ARCH) -Wl,-Map,$(notdir $*.map)
+LDFLAGS	=	-specs=$(LIBNX)/switch.specs -g $(ARCH) -Wl,-Map,$(notdir $*.map)
 
-LIBS	:=	`aarch64-none-elf-pkg-config --libs freetype2` -lharfbuzz -lpng -lbz2 -lz -lglfw3 -lEGL -lglapi -ldrm_nouveau -lnx -lm -lglad
+LIBS	:=	`aarch64-none-elf-pkg-config --libs freetype2` -lharfbuzz -lpng -lbz2 -lz -lglad $(GRAPHICS_LIBS) -lnx -lm
 
 #---------------------------------------------------------------------------------
 LIBDIRS	:= $(PORTLIBS) $(LIBNX)
@@ -141,11 +157,11 @@ endif
 all: $(BUILD)
 
 prepare-romfs:
-	@mkdir -p $(TOPDIR)/romfs
-	@cp $(TOPDIR)/$(ARRIBA_DIR)/romfs/*.glsl $(TOPDIR)/romfs/
-	@cp $(TOPDIR)/shaders/*.glsl $(TOPDIR)/romfs/
-	@$(MAKE) --no-print-directory -C $(TOPDIR)/$(SERVER_DIR)
-	@cp $(TOPDIR)/$(SERVER_DIR)/exefs.nsp $(TOPDIR)/romfs/exefs.nsp
+	@mkdir -p $(TOPDIR)/$(ROMFS)
+	@cp $(TOPDIR)/$(ARRIBA_DIR)/romfs/*.glsl $(TOPDIR)/$(ROMFS)/
+	@cp $(TOPDIR)/shaders/*.glsl $(TOPDIR)/$(ROMFS)/
+	@$(MAKE) --no-print-directory -C $(TOPDIR)/$(SERVER_DIR) LIBNX=$(DEVKITPRO)/libnx
+	@cp $(TOPDIR)/$(SERVER_DIR)/exefs.nsp $(TOPDIR)/$(ROMFS)/exefs.nsp
 
 $(BUILD): prepare-romfs
 	@[ -d $@ ] || mkdir -p $@
@@ -154,7 +170,7 @@ $(BUILD): prepare-romfs
 #---------------------------------------------------------------------------------
 clean:
 	@echo clean ...
-	@rm -fr $(TOPDIR)/romfs
+	@rm -fr $(TOPDIR)/$(ROMFS)
 ifeq ($(strip $(APP_JSON)),)
 	@rm -fr $(BUILD) $(TARGET).nro $(TARGET).nacp $(TARGET).elf
 else
