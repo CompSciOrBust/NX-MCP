@@ -6,45 +6,62 @@
 #include <unistd.h>
 #include <switch.h>
 
-bool    g_module_running  = false;
-Version g_running_version = {};
-
 namespace {
-StatusCallback status_cb  = nullptr;
-VoidCallback   version_cb = nullptr;
-}
 
-void RegisterStatusCallback(StatusCallback cb)  { status_cb  = cb; }
-void RegisterVersionCallback(VoidCallback cb)    { version_cb = cb; }
+constexpr int kMaxPollAttempts = 50;
+constexpr int kMaxLaunchAttempts = 5;
+constexpr s64 kPollIntervalNs = 100'000'000LL;
+constexpr s64 kLaunchRetryNs = 250'000'000LL;
+constexpr SmServiceName kServiceName = smEncodeName("nx:mcp");
 
-void SetStatus(const char* msg) {
-  if (status_cb) status_cb(msg);
-}
-void SetStatus(const std::string& msg) { SetStatus(msg.c_str()); }
-
-void RefreshVersionAfterRestart() {
-  static constexpr SmServiceName kServiceName = smEncodeName("nx:mcp");
-
-  for (int i = 0; i < 50; ++i) {
-    svcSleepThread(100'000'000LL);
+void WaitForService(bool expected) {
+  for (int i = 0; i < kMaxPollAttempts; ++i) {
     bool has = false;
-    tipcDispatchInOut(smGetServiceSessionTipc(), 65100, kServiceName, has);
-    if (has) break;
+    Result rc = tipcDispatchInOut(smGetServiceSessionTipc(), 65100,
+                                 kServiceName, has);
+    if (R_SUCCEEDED(rc) && has == expected) return;
+    svcSleepThread(kPollIntervalNs);
+  }
+}
+
+void WaitForModuleStopped() {
+  if (R_SUCCEEDED(pmdmntInitialize())) {
+    u64 pid = 0;
+    for (int i = 0; i < kMaxPollAttempts; ++i) {
+      if (R_FAILED(pmdmntGetProcessId(&pid, kModuleProgramId))) break;
+      svcSleepThread(kPollIntervalNs);
+    }
+    pmdmntExit();
+  } else {
+    WaitForService(false);
   }
 
-  Version v = {};
-  g_module_running  = QueryModuleVersion(&v);
-  g_running_version = v;
-  if (version_cb) version_cb();
+  // The process may disappear before the kernel releases all of its resources.
+  svcSleepThread(kLaunchRetryNs);
 }
 
-void ModuleRestart() {
+Result LaunchModule() {
+  const NcmProgramLocation loc = {kModuleProgramId, NcmStorageId_None};
+  Result rc = 0;
+  for (int i = 0; i < kMaxLaunchAttempts; ++i) {
+    rc = pmshellLaunchProgram(0, &loc, nullptr);
+    if (R_VALUE(rc) != KERNELRESULT(OutOfResource) &&
+        R_VALUE(rc) != KERNELRESULT(ResourceExhausted))
+      break;
+    if (i + 1 < kMaxLaunchAttempts) svcSleepThread(kLaunchRetryNs);
+  }
+  return rc;
+}
+
+}  // namespace
+
+std::string ModuleRestart() {
   Result rc_term = 0, rc_launch = 0;
   Result rc = pmshellInitialize();
   if (R_SUCCEEDED(rc)) {
     rc_term = pmshellTerminateProgram(kModuleProgramId);
-    NcmProgramLocation loc = {kModuleProgramId, NcmStorageId_None};
-    rc_launch = pmshellLaunchProgram(0, &loc, nullptr);
+    if (R_SUCCEEDED(rc_term)) WaitForModuleStopped();
+    rc_launch = LaunchModule();
     pmshellExit();
   } else {
     rc_term = rc_launch = rc;
@@ -54,13 +71,11 @@ void ModuleRestart() {
   snprintf(buf, sizeof(buf), "Kill: 0x%08X%s  Launch: 0x%08X%s",
     rc_term,   R_SUCCEEDED(rc_term)   ? " (ok)" : " (not running)",
     rc_launch, R_SUCCEEDED(rc_launch) ? " (ok)" : " (FAILED)");
-  SetStatus(buf);
-
-  if (R_SUCCEEDED(rc_launch))
-    RefreshVersionAfterRestart();
+  if (R_SUCCEEDED(rc_launch)) WaitForService(true);
+  return buf;
 }
 
-void ModuleKill() {
+std::string ModuleKill() {
   Result rc_term = 0;
   Result rc = pmshellInitialize();
   if (R_SUCCEEDED(rc)) {
@@ -71,9 +86,26 @@ void ModuleKill() {
   }
 
   char buf[64];
+  if (R_SUCCEEDED(rc_term)) WaitForModuleStopped();
   snprintf(buf, sizeof(buf), "Kill: 0x%08X%s",
     rc_term, R_SUCCEEDED(rc_term) ? " (ok)" : " (not running)");
-  SetStatus(buf);
+  return buf;
+}
+
+bool Boot2Enabled() {
+  return access(kBoot2FlagPath, F_OK) == 0;
+}
+
+std::string ToggleBoot2Flag() {
+  if (Boot2Enabled()) {
+    return remove(kBoot2FlagPath) == 0 ?
+        "Boot2 disabled" : "Failed to remove boot2 flag";
+  }
+
+  mkdir(kBoot2FlagsDir, 0777);
+  FILE* file = fopen(kBoot2FlagPath, "w");
+  if (!file) return "Failed to create boot2 flag";
+  return fclose(file) == 0 ? "Boot2 enabled" : "Failed to create boot2 flag";
 }
 
 bool MigrateLegacyInstall() {

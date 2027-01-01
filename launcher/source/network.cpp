@@ -3,6 +3,7 @@
 #include "constants.hpp"
 #include "error_codes.hpp"
 
+#include <cerrno>
 #include <cstdio>
 #include <cstring>
 #include <string>
@@ -12,6 +13,7 @@
 #include <arpa/inet.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
+#include <sys/select.h>
 #include <unistd.h>
 
 namespace {
@@ -70,7 +72,7 @@ std::string GetLocalIp() {
   return buf;
 }
 
-bool HandleUpload(int fd) {
+static bool HandleUpload(int fd) {
   char line[512];
   size_t content_length = 0;
 
@@ -111,6 +113,41 @@ bool HandleUpload(int fd) {
 
   SendResponse(fd, ok ? 200 : http::errors::kInternalServerError);
   return ok;
+}
+
+UploadResult PollUploadServer(int& fd, const std::function<void()>& on_start) {
+  if (fd < 0) return UploadResult::kIdle;
+
+  timeval tv = {0, 0};
+  fd_set fds;
+  FD_ZERO(&fds);
+  FD_SET(fd, &fds);
+  const int ready = select(fd + 1, &fds, nullptr, nullptr, &tv);
+  if (ready <= 0) {
+    if (ready < 0 && errno != EINTR) {
+      close(fd);
+      fd = -1;
+    }
+    return UploadResult::kIdle;
+  }
+
+  int client = accept(fd, nullptr, nullptr);
+  if (client < 0) {
+    if (errno != EINTR && errno != EAGAIN && errno != EWOULDBLOCK) {
+      close(fd);
+      fd = -1;
+    }
+    return UploadResult::kIdle;
+  }
+
+  constexpr int kClientTimeoutSec = 30;
+  timeval timeout = {kClientTimeoutSec, 0};
+  setsockopt(client, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout));
+  setsockopt(client, SOL_SOCKET, SO_SNDTIMEO, &timeout, sizeof(timeout));
+  on_start();
+  bool ok = HandleUpload(client);
+  close(client);
+  return ok ? UploadResult::kSuccess : UploadResult::kFailed;
 }
 
 bool InstallNsp() {

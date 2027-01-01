@@ -1,8 +1,10 @@
 #pragma once
+#include <functional>
 #include <string>
 
 constexpr char kUnavailableIp[] = "?.?.?.?";
 std::string GetLocalIp();
 int SetupUploadServer();
-bool HandleUpload(int fd);
+enum class UploadResult { kIdle, kSuccess, kFailed };
+UploadResult PollUploadServer(int& fd, const std::function<void()>& on_start);
 bool InstallNsp();

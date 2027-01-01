@@ -32,23 +32,24 @@ HTTP and USB share the service-layer request mutex (`server/services/request_mut
 The entrypoint (`server/main.cpp`) uses the standard libnx sysmodule pattern: `__appInit` initializes services (`smInitialize`, `setsysInitialize` to set the host version, `fsInitialize`/`fsdevMountSdmc`). `main` starts the IPC thread, waits until qlaunch is running (boot2 launches the module while the system is still booting, and bringing up bsd/hid that early was observed to stall the boot by about a minute), then calls `socketInitialize`, registers the PSC power module (`services/power_monitor.cpp`, which suspends `SocketServer` and flags `keep_awake` as paused before sleep, and resumes both on wake) and runs `App::Run()`. `__appExit` tears down in reverse order: `keep_awake::Exit`, `led::Exit`, `fsdevUnmountAll`/`fsExit`, `socketExit`, `smExit`. sm is kept open for the module lifetime so tools can call service init functions at runtime. Do not add service initialization to `__appInit`; `hid:sys` is opened lazily by `led_notif.cpp`, and `idle:sys` by `keep_awake.cpp`.
 Protocol version strings live in `server/mcp_versions.hpp` (`mcp::kVersion = "2026-07-28"`, `mcp::kLegacyVersions = {"2025-11-25", "2025-06-18"}`). Do not hardcode version strings elsewhere.
 
-The entrypoint (`server/main.cpp`) uses the standard libnx sysmodule pattern: `__appInit` initializes services (`smInitialize`, `setsysInitialize` to set the host version, `fsInitialize`/`fsdevMountSdmc`). `main` starts the IPC thread, waits until qlaunch is running (boot2 launches the module while the system is still booting, and bringing up bsd/hid that early was observed to stall the boot by about a minute), then initializes LED notifications, constructs both transport servers, and registers the PSC power module (`services/power_monitor.cpp`) with suspend/resume callbacks for both. It starts the USB worker before retrying `socketInitialize`, then runs `App::Run()` once networking is available. USB therefore operates independently of network initialization. `__appExit` tears down in reverse order: `fsdevUnmountAll`/`fsExit`, `socketExit`, `smExit`. sm is kept open for the module lifetime so tools can call service init functions at runtime. Do not add service initialization to `__appInit`; `hid:sys` is opened lazily by `led_notif.cpp`.
+The entrypoint (`server/main.cpp`) uses the standard libnx sysmodule pattern: `__appInit` initializes services (`smInitialize`, `setsysInitialize` to set the host version, `fsInitialize`/`fsdevMountSdmc`). `main` loads the configuration, starts the IPC thread, and waits until qlaunch is running (boot2 launches the module while the system is still booting, and bringing up bsd/hid that early was observed to stall the boot by about a minute), then initializes LED notifications, constructs the configured transport servers, and registers the PSC power module (`services/power_monitor.cpp`) with suspend/resume callbacks for the enabled transports. It starts the USB worker if enabled before retrying `socketInitialize` and running `App::Run()` if networking is enabled. USB therefore operates independently of network initialization. `__appExit` tears down in reverse order: `fsdevUnmountAll`/`fsExit`, `socketExit`, `smExit`. sm is kept open for the module lifetime so tools can call service init functions at runtime. Do not add service initialization to `__appInit`; `hid:sys` is opened lazily by `led_notif.cpp`.
 
-Build with `make` from the `server/` directory. The output is `server/exefs.nsp`. The HTTP server listens on port **57331**.
+Build with `make` from the `server/` directory. The output is `server/exefs.nsp`. The HTTP server listens on the configured port (default **57331**).
 
 #### IPC Service
 
 `server/ipc/` implements a minimal CMIF server that runs on a dedicated thread alongside the HTTP and USB transports.
 
-`ipc::StartIpcThread()` is called from `main` before `app.Run()`. It registers the `nx:mcp` system service with `sm` and then loops on `svcReplyAndReceive`, accepting up to 4 concurrent sessions.
+`ipc::StartIpcThread(config)` is called from `main` before either transport starts. It registers the `nx:mcp` system service with `sm` and then loops on `svcReplyAndReceive`, accepting up to 4 concurrent sessions.
 
-Only one command is handled:
+The IPC service handles two commands:
 
 | Command ID | Name | Returns |
 |---|---|---|
 | `0` | `GetVersion` | `mcp::Version` (`mcp::kServerVersionInfo`) |
+| `1` | `GetConfig` | `mcp::ServerConfig` (the configuration loaded at startup) |
 
-This is the mechanism the launcher uses to check whether the module is running and what version it reports (`launcher/source/version.cpp` queries `nx:mcp` command 0 via `serviceDispatchOut`).
+The launcher queries both commands via `serviceDispatchOut` in `launcher/source/version.cpp` to display module status, version, and active settings.
 
 #### MCP Protocol
 
@@ -160,16 +161,23 @@ USB tests compile the real `UsbServer` and `McpRequestHandler` against the fake 
 A Nintendo Switch homebrew app (NRO) built with the **Arriba** UI framework (`vendor/Arriba`). It acts as a front-end for installing and managing the NX-MCP sysmodule.
 
 **Startup flow:**
-1. Checks for the sysmodule NSP at `sdmc:/atmosphere/contents/4200000000057331/exefs.nsp`.
+1. Loads the shared configuration and checks for the sysmodule NSP at `sdmc:/atmosphere/contents/4200000000057331/exefs.nsp`.
 2. If absent, shows an install prompt that copies `exefs.nsp` from the launcher's own RomFS (bundled at build time).
-3. Once installed, shows the main UI.
+3. Prompts for an update when the running module reports a different version, then shows the main UI.
 
-**Main UI** — three buttons driven by DPad + A:
+**Scenes** — `ui.cpp` owns the application loop, scene transitions, status polling, and upload server. Each screen derives from `ui::Scene` (`scene.hpp`), owns its Arriba widgets, and queues button actions for execution between frames. The home and settings scenes are implemented in `home_scene.cpp` and `settings_scene.cpp`. The install/update prompts share `prompt_scene.cpp`.
+
+**Main UI** — four buttons driven by DPad + A:
+- **Settings** — opens the transport configuration editor.
 - **Restart Module** — terminates then re-launches the sysmodule via `pmshell`.
 - **Kill Module** — terminates the sysmodule without re-launching.
 - **Toggle Boot2 Flag** — creates or removes `sdmc:/atmosphere/contents/4200000000057331/flags/boot2.flag`, which controls whether Atmosphere auto-starts the module on boot.
 
-The screen also shows the console's local IP, the MCP port (`57331`), and upload port (`7332`).
+The screen also shows the module version, active transport settings, the console's local IP, the configured MCP port (default `57331`), and upload port (`7332`).
+
+The settings scene edits the saved configuration, shows each setting's active value from IPC, and saves only when the user selects **Save settings**. Changes take effect on the next module restart. Its setting definitions are in `kSettings` in `settings_scene.cpp`. Each definition supplies a display value, an edit action, and a comparison function; the `ToggleSetting` helper creates these for Boolean fields. The scene reuses up to three visible rows and automatically adds page navigation when more settings are available. The comparison functions also drive unsaved-change and restart indicators.
+
+Buttons use a launcher-specific fragment shader in `launcher/shaders/ButtonFragment.glsl`, copied into RomFS at build time. The shared scene button style uses a steady high-contrast border to identify the focused control.
 
 **Upload server** — listens on TCP port `7332` for a raw HTTP PUT/POST carrying a new `exefs.nsp`. On successful receive it writes the file to the SD card path and calls `ModuleRestart`. This enables iterative development without re-running the launcher install flow.
 
@@ -179,7 +187,11 @@ make            # from launcher/ — builds launcher.nro
 make clean      # removes build/, romfs/, and output binaries
 ```
 
-The `prepare-romfs` Makefile target runs first: it copies Arriba's GLSL shaders into `romfs/`, then builds the server (`make` in `../server/`) and copies `server/exefs.nsp` into `romfs/exefs.nsp` so the launcher can bundle and install it.
+The `prepare-romfs` Makefile target runs first: it copies the Arriba and launcher GLSL shaders into `romfs/`, then builds the server (`make` in `../server/`) and copies `server/exefs.nsp` into `romfs/exefs.nsp` so the launcher can bundle and install it.
+
+### `common/`
+
+Shared server and launcher code is compiled into both binaries. `server_config.hpp` defines the fixed-size IPC config response, config schema version, and default HTTP port. `server_config.cpp` loads and saves `sdmc:/config/nx-mcp.json`, with default creation and invalid-field correction on either application's startup. Saving uses a temporary file and a rollback file on filesystems that reject replacing an existing file with rename.
 
 ### `scripts/`
 

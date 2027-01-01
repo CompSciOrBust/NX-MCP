@@ -33,14 +33,23 @@ static constexpr u32 kHipcHeaderWords  = 2;
 static constexpr u32 kPaddingWords     = 2;
 static constexpr u32 kCmifDataOffset   = kHipcHeaderWords + kPaddingWords; // TLS[4]
 
+static mcp::ServerConfig g_config;
+
 static void ProcessCommand(u32* tls) {
   auto* in_hdr = reinterpret_cast<CmifInHeader*>(tls + kCmifDataOffset);
 
   Result rc = MAKERESULT(errors::kCmifModule, errors::kUnknownCommandDescription);
-  mcp::Version resp = {};
+  const void* resp = nullptr;
+  size_t resp_size = 0;
 
   if (in_hdr->magic_ == kCmifInMagic && in_hdr->command_id_ == kCmdGetVersion) {
-    resp = mcp::kServerVersionInfo;
+    resp = &mcp::kServerVersionInfo;
+    resp_size = sizeof(mcp::Version);
+    rc = 0;
+  } else if (in_hdr->magic_ == kCmifInMagic &&
+             in_hdr->command_id_ == mcp::kGetConfigCommand) {
+    resp = &g_config;
+    resp_size = sizeof(g_config);
     rc = 0;
   }
 
@@ -49,13 +58,8 @@ static void ProcessCommand(u32* tls) {
   //   TLS[1]            = num_data_words
   //   TLS[2..3]         = padding (0)
   //   TLS[4..7]         = CmifOutHeader
-  //   TLS[8]            = mcp::Version (only present on success)
-  constexpr u32 kSuccessDataWords =
-    kPaddingWords + sizeof(CmifOutHeader) / 4 + sizeof(mcp::Version) / 4;
-  constexpr u32 kErrorDataWords =
-    kPaddingWords + sizeof(CmifOutHeader) / 4;
-
-  u32 num_data_words = R_SUCCEEDED(rc) ? kSuccessDataWords : kErrorDataWords;
+  //   TLS[8]            = response payload (only present on success)
+  u32 num_data_words = kPaddingWords + (sizeof(CmifOutHeader) + resp_size) / 4;
   size_t clear_bytes = (kHipcHeaderWords + num_data_words) * 4;
 
   memset(tls, 0, clear_bytes);
@@ -69,7 +73,7 @@ static void ProcessCommand(u32* tls) {
   out_hdr->token_   = 0;
 
   if (R_SUCCEEDED(rc)) {
-    memcpy(out_hdr + 1, &resp, sizeof(resp));
+    memcpy(out_hdr + 1, resp, resp_size);
   }
 }
 
@@ -131,7 +135,8 @@ static void IpcThread(void*) {
   }
 }
 
-void StartIpcThread() {
+void StartIpcThread(const mcp::ServerConfig& config) {
+  g_config = config;
   threadCreate(&g_thread, IpcThread, nullptr, g_stack, kThreadStackSz, 44, 3);
   threadStart(&g_thread);
 }

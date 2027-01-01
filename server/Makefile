@@ -12,7 +12,7 @@ include $(DEVKITPRO)/libnx/switch_rules
 #---------------------------------------------------------------------------------
 TARGET		:=	exefs
 BUILD		:=	build
-SOURCES		:=	. http controllers services tools ipc usb
+SOURCES		:=	. http controllers services tools ipc usb ../common
 DATA		:=	data
 INCLUDES	:=	. http controllers services tools ipc usb ../common ../vendor/json/single_include
 CONFIG_JSON	:=	sysmodule.json
