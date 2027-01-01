@@ -38,6 +38,10 @@ struct Response {
   static Response BadRequest(std::string msg = "Bad Request") {
     return {errors::kBadRequest, "text/plain", std::move(msg)};
   }
+  static Response InternalError() {
+    return {errors::kInternalServerError, "application/json",
+            "{\"error\":\"internal server error\"}"};
+  }
   // status=0 signals the connection was handled directly (no SendResponse needed)
   static Response Raw() { return {0, {}, {}}; }
 };

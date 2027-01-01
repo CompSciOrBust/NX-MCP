@@ -186,6 +186,9 @@ bool UsbServer::ServeRequest() {
   } catch (const std::exception&) {
     SendResponse(Status::kError, R"({"error":"request_failed"})");
     return false;
+  } catch (...) {
+    SendResponse(Status::kError, R"({"error":"request_failed"})");
+    return false;
   }
 }
 

@@ -5,6 +5,7 @@
 #include "../../mcp_versions.hpp"
 
 namespace mock {
+extern bool           g_throw_bad_alloc;
 extern std::string    g_last_method;
 extern nlohmann::json g_last_params;
 extern nlohmann::json g_last_id;
@@ -174,4 +175,40 @@ TEST_CASE_METHOD(Fixture, "Legacy: service result is returned as response body")
   auto resp = ctrl_.Handle(PostReq(LegacyRpc("initialize")));
   REQUIRE(resp.status == 200);
   REQUIRE(Body(resp)["result"]["version"] == "ok");
+}
+
+TEST_CASE_METHOD(Fixture, "Modern: invalid UTF-8 in result is replaced, not thrown") {
+  mock::g_dispatch_result = {
+      {"jsonrpc", "2.0"}, {"id", 1},
+      {"result", {{"text", std::string("before\xff\xfe\x80" "after")}}}};
+  http::Response resp;
+  REQUIRE_NOTHROW(resp = ctrl_.Handle(PostReq(ModernRpc("tools/list"))));
+  REQUIRE(resp.status == 200);
+  const auto body = Body(resp);
+  const std::string text = body["result"]["text"];
+  REQUIRE(text.find("\xEF\xBF\xBD") != std::string::npos);
+  REQUIRE(text.find("before") != std::string::npos);
+  REQUIRE(text.find("after") != std::string::npos);
+}
+
+TEST_CASE_METHOD(Fixture, "Legacy: invalid UTF-8 in error response is replaced, not thrown") {
+  mock::g_dispatch_result = {
+      {"jsonrpc", "2.0"}, {"id", 1},
+      {"error", {{"code", -32603},
+                 {"message", std::string("bad \xff\xfe text")}}}};
+  http::Response resp;
+  REQUIRE_NOTHROW(resp = ctrl_.Handle(PostReq(LegacyRpc("ping"))));
+  REQUIRE(resp.status == 200);
+  const auto body = Body(resp);
+  REQUIRE(body["error"]["message"].get<std::string>().find("\xEF\xBF\xBD") !=
+          std::string::npos);
+}
+
+TEST_CASE_METHOD(Fixture, "Handle: uncaught service exception returns JSON-RPC internal error -32603") {
+  mock::g_throw_bad_alloc = true;
+  http::Response resp;
+  REQUIRE_NOTHROW(resp = ctrl_.Handle(PostReq(LegacyRpc("ping"))));
+  REQUIRE(resp.status == 200);
+  const auto body = Body(resp);
+  REQUIRE(body["error"]["code"] == mcp::errors::kInternalError);
 }

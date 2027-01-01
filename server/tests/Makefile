@@ -14,7 +14,7 @@ BIN := bin
 
 .PHONY: all clean run
 
-all: $(BIN)/run_tool_registry_tests $(BIN)/run_file_transfer_tests $(BIN)/run_ping_tests $(BIN)/run_mcp_controller_tests $(BIN)/run_mcp_service_tests $(BIN)/run_resource_registry_tests $(BIN)/run_fs_service_tests $(BIN)/run_keep_awake_core_tests $(BIN)/run_download_tool_tests $(BIN)/run_usb_server_tests $(BIN)/run_server_config_tests $(BIN)/run_module_port_tests $(BIN)/run_network_status_tests $(BIN)/run_content_length_tests
+all: $(BIN)/run_tool_registry_tests $(BIN)/run_file_transfer_tests $(BIN)/run_ping_tests $(BIN)/run_mcp_controller_tests $(BIN)/run_mcp_service_tests $(BIN)/run_resource_registry_tests $(BIN)/run_fs_service_tests $(BIN)/run_keep_awake_core_tests $(BIN)/run_download_tool_tests $(BIN)/run_usb_server_tests $(BIN)/run_server_config_tests $(BIN)/run_module_port_tests $(BIN)/run_network_status_tests $(BIN)/run_content_length_tests $(BIN)/run_fs_tools_tests
 
 # ── module port tool ─────────────────────────────────────────────────────────
 
@@ -228,6 +228,22 @@ build/test_keep_awake_core.o: services/test_keep_awake_core.cpp ../services/keep
 	@mkdir -p build
 	$(CXX) $(CXXFLAGS) -c -o $@ $<
 
+# ── fs tools ─────────────────────────────────────────────────────────────────
+
+$(BIN)/run_fs_tools_tests: build/test_fs_tools.o build/fs_tools.o build/fs_service.o \
+                           build/tool_registry.o build/mcp_service.o \
+                           build/resource_registry.o build/stub_led_notif.o
+	@mkdir -p $(BIN)
+	$(CXX) $(CXXFLAGS) -o $@ $^ -lminizip -lz
+
+build/test_fs_tools.o: tools/test_fs_tools.cpp ../tools/fs_tools.hpp ../tools/tool_registry.hpp ../services/mcp_service.hpp
+	@mkdir -p build
+	$(CXX) $(CXXFLAGS) -c -o $@ $<
+
+build/fs_tools.o: ../tools/fs_tools.cpp ../tools/fs_tools.hpp ../../common/utf8.hpp
+	@mkdir -p build
+	$(CXX) $(CXXFLAGS) -c -o $@ $<
+
 # ─────────────────────────────────────────────────────────────────────────────
 
 clean:
@@ -248,3 +264,4 @@ run: all
 	$(BIN)/run_usb_server_tests
 	$(BIN)/run_server_config_tests
 	$(BIN)/run_content_length_tests
+	$(BIN)/run_fs_tools_tests
