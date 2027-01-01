@@ -14,7 +14,35 @@ BIN := bin
 
 .PHONY: all clean run
 
-all: $(BIN)/run_tool_registry_tests $(BIN)/run_file_transfer_tests $(BIN)/run_ping_tests $(BIN)/run_mcp_controller_tests $(BIN)/run_mcp_service_tests $(BIN)/run_resource_registry_tests $(BIN)/run_fs_service_tests $(BIN)/run_keep_awake_core_tests $(BIN)/run_download_tool_tests $(BIN)/run_usb_server_tests $(BIN)/run_server_config_tests
+all: $(BIN)/run_tool_registry_tests $(BIN)/run_file_transfer_tests $(BIN)/run_ping_tests $(BIN)/run_mcp_controller_tests $(BIN)/run_mcp_service_tests $(BIN)/run_resource_registry_tests $(BIN)/run_fs_service_tests $(BIN)/run_keep_awake_core_tests $(BIN)/run_download_tool_tests $(BIN)/run_usb_server_tests $(BIN)/run_server_config_tests $(BIN)/run_module_port_tests $(BIN)/run_network_status_tests
+
+# ── module port tool ─────────────────────────────────────────────────────────
+
+$(BIN)/run_module_port_tests: build/test_module_port_tool.o build/module_port_tool.o build/tool_registry.o
+	@mkdir -p $(BIN)
+	$(CXX) $(CXXFLAGS) -o $@ $^
+
+build/test_module_port_tool.o: tools/test_module_port_tool.cpp ../services/runtime_config.hpp
+	@mkdir -p build
+	$(CXX) $(CXXFLAGS) -c -o $@ $<
+
+build/module_port_tool.o: ../tools/module_port_tool.cpp ../services/runtime_config.hpp
+	@mkdir -p build
+	$(CXX) $(CXXFLAGS) -c -o $@ $<
+
+# ── network status tool ──────────────────────────────────────────────────────
+
+$(BIN)/run_network_status_tests: build/test_network_status_tool.o build/network_status_tool.o build/tool_registry.o
+	@mkdir -p $(BIN)
+	$(CXX) $(CXXFLAGS) -o $@ $^
+
+build/test_network_status_tool.o: tools/test_network_status_tool.cpp network/switch.h
+	@mkdir -p build
+	$(CXX) -Inetwork $(CXXFLAGS) -c -o $@ $<
+
+build/network_status_tool.o: ../tools/network_status_tool.cpp network/switch.h
+	@mkdir -p build
+	$(CXX) -Inetwork $(CXXFLAGS) -c -o $@ $<
 
 # ── tool registry ────────────────────────────────────────────────────────────
 
@@ -196,6 +224,8 @@ clean:
 	rm -rf build $(BIN)
 
 run: all
+	$(BIN)/run_module_port_tests
+	$(BIN)/run_network_status_tests
 	$(BIN)/run_tool_registry_tests
 	$(BIN)/run_file_transfer_tests
 	$(BIN)/run_ping_tests

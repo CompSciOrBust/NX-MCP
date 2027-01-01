@@ -2,6 +2,7 @@
 #include <memory>
 #include "app.hpp"
 #include "server_config.hpp"
+#include "runtime_config.hpp"
 #include "socket_server.hpp"
 #include "ipc_service.hpp"
 #include "keep_awake.hpp"
@@ -79,6 +80,7 @@ static void WaitForHomeMenu() {
 
 int main(int, char*[]) {
   const auto config = mcp::LoadConfig();
+  services::runtime_config = config;
   ipc::StartIpcThread(config);
   WaitForHomeMenu();
 
