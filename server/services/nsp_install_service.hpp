@@ -1,6 +1,7 @@
 #pragma once
 #include <functional>
 #include <cstddef>
+#include <cstdint>
 #include <sys/types.h>
 
 #include "error_codes.hpp"
