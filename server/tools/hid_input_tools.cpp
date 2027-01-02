@@ -98,10 +98,28 @@ static void HdlsClose(HdlsCtx& ctx) {
   hiddbgExit();
 }
 
-static void HidApplyStep(HdlsCtx& ctx, const nlohmann::json& step) {
+// HOME requires the newly attached virtual controller to be recognized before
+// the press. Keep the released state present long enough for HID to sample it.
+static constexpr s64 kHomeNeutralNs = 10000000LL;
+static constexpr s64 kHomeReleaseNs = 100000000LL;
+
+static Result PrepareHome(HdlsCtx& ctx, u64 buttons) {
+  if (!(buttons & HiddbgNpadButton_Home)) return 0;
+  HiddbgHdlsState neutral = {};
+  neutral.battery_level = 8;
+  neutral.flags = 1;
+  Result rc = hiddbgSetHdlsState(ctx.handle, &neutral);
+  if (R_SUCCEEDED(rc)) svcSleepThread(kHomeNeutralNs);
+  return rc;
+}
+
+static Result HidApplyStep(HdlsCtx& ctx, const nlohmann::json& step) {
   u64 buttons = 0;
   if (step.contains("buttons"))
     buttons = ParseButtons(step["buttons"]);
+
+  Result rc = PrepareHome(ctx, buttons);
+  if (R_FAILED(rc)) return rc;
 
   u64 dur_ns = 100000000ULL;
   if (step.contains("duration_ms") && step["duration_ms"].is_number())
@@ -120,16 +138,21 @@ static void HidApplyStep(HdlsCtx& ctx, const nlohmann::json& step) {
   pressed.analog_stick_r.x = StickVal(step, "stick_right", "x");
   pressed.analog_stick_r.y = StickVal(step, "stick_right", "y");
 
-  hiddbgSetHdlsState(ctx.handle, &pressed);
+  rc = hiddbgSetHdlsState(ctx.handle, &pressed);
+  if (R_FAILED(rc)) return rc;
   svcSleepThread((s64)dur_ns);
 
   HiddbgHdlsState released = {};
   released.battery_level = 8;
   released.flags         = 1;
-  hiddbgSetHdlsState(ctx.handle, &released);
+  rc = hiddbgSetHdlsState(ctx.handle, &released);
+  if (R_FAILED(rc)) return rc;
+
+  if (buttons & HiddbgNpadButton_Home) svcSleepThread(kHomeReleaseNs);
 
   if (delay_ns > 0)
     svcSleepThread((s64)delay_ns);
+  return 0;
 }
 
 // ---- HidSequenceTool -------------------------------------------------------
@@ -174,10 +197,14 @@ ToolResult HidSequenceTool::Execute(const nlohmann::json& arguments) {
     return {"hiddbg init failed: " + FmtRc(rc), true};
 
   const nlohmann::json& steps = arguments["steps"];
-  for (const auto& step : steps)
-    HidApplyStep(ctx, step);
+  for (const auto& step : steps) {
+    rc = HidApplyStep(ctx, step);
+    if (R_FAILED(rc)) break;
+  }
 
   HdlsClose(ctx);
+
+  if (R_FAILED(rc)) return {"SetHdlsState failed: " + FmtRc(rc), true};
 
   char buf[32];
   snprintf(buf, sizeof(buf), "Executed %d steps", (int)steps.size());
@@ -231,6 +258,12 @@ ToolResult HidPressButtonsTool::Execute(const nlohmann::json& arguments) {
   if (arguments.contains("buttons"))
     buttons = ParseButtons(arguments["buttons"]);
 
+  rc = PrepareHome(ctx, buttons);
+  if (R_FAILED(rc)) {
+    HdlsClose(ctx);
+    return {"SetHdlsState failed: " + FmtRc(rc), true};
+  }
+
   u64 dur_ns = 100000000ULL;
   if (arguments.contains("duration_ms") && arguments["duration_ms"].is_number())
     dur_ns = (u64)(arguments["duration_ms"].get<double>() * 1000000.0);
@@ -250,7 +283,9 @@ ToolResult HidPressButtonsTool::Execute(const nlohmann::json& arguments) {
     HiddbgHdlsState released = {};
     released.battery_level = 8;
     released.flags         = 1;
-    hiddbgSetHdlsState(ctx.handle, &released);
+    rc = hiddbgSetHdlsState(ctx.handle, &released);
+    if (R_SUCCEEDED(rc) && (buttons & HiddbgNpadButton_Home))
+      svcSleepThread(kHomeReleaseNs);
   }
 
   HdlsClose(ctx);
