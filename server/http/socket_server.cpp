@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cstring>
+#include <exception>
 #include <string>
 
 namespace http {
@@ -21,6 +22,8 @@ static constexpr int kAcceptPollMs     = 250;
 static constexpr int kClientTimeoutSec = 30;
 // Upper bound on how long Suspend() holds up the sleep transition.
 static constexpr u64 kSuspendTimeoutNs = 3000000000ULL;
+// Bound header accumulation so a hostile client cannot exhaust the heap.
+static constexpr size_t kMaxHeaderCount = 64;
 
 static std::string ToLower(std::string s) {
   std::transform(s.begin(), s.end(), s.begin(),
@@ -70,6 +73,7 @@ bool SocketServer::ParseHeaders(int fd, Request& req) {
   while (true) {
     if (!RecvLine(fd, line)) return false;
     if (line.empty()) break;
+    if (req.headers.size() >= kMaxHeaderCount) return false;
     auto colon = line.find(':');
     if (colon == std::string::npos) continue;
     req.headers[ToLower(Trim(line.substr(0, colon)))] = Trim(line.substr(colon + 1));
@@ -126,13 +130,28 @@ void SocketServer::SetHandler(Handler handler) {
 }
 
 void SocketServer::HandleConnection(int fd) {
-  Request req;
-  if (!ParseHeaders(fd, req)) { ::close(fd); return; }
-  req.fd = fd;
+  Response resp = Response::InternalError();
+  try {
+    Request req;
+    if (!ParseHeaders(fd, req)) {
+      resp = Response::BadRequest("malformed request");
+    } else {
+      req.fd = fd;
+      resp = handler_ ? handler_(req) : Response::NotFound();
+    }
+  } catch (const std::exception&) {
+    resp = Response::InternalError();
+  } catch (...) {
+    resp = Response::InternalError();
+  }
 
-  Response resp = handler_ ? handler_(req) : Response::NotFound();
-  if (resp.status != 0)
-    SendResponse(fd, resp);
+  if (resp.status != 0) {
+    try {
+      SendResponse(fd, resp);
+    } catch (...) {
+      // Nothing else we can report to a broken connection.
+    }
+  }
   ::close(fd);
 }
 

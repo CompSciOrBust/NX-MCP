@@ -1,6 +1,7 @@
 #include "fs_tools.hpp"
 #include "tool_registry.hpp"
 #include "tool_util.hpp"
+#include "utf8.hpp"
 #include "../services/fs_service.hpp"
 #include <switch.h>
 #include <cstdio>
@@ -79,7 +80,8 @@ ToolResult FsListDirTool::Execute(const nlohmann::json& arguments) {
 std::string FsReadFileTool::Name() const { return "fs_read_file"; }
 
 std::string FsReadFileTool::Description() const {
-  return "Reads text content from a file on the SD card. Capped at 64 KB per call.";
+  return "Reads UTF-8 text content from a file on the SD card. Capped at 64 KB per call. "
+         "Binary files are rejected; use GET /fs/download?path=<path> instead.";
 }
 
 nlohmann::json FsReadFileTool::InputSchema() const {
@@ -111,6 +113,11 @@ ToolResult FsReadFileTool::Execute(const nlohmann::json& arguments) {
   std::string buf;
   if (!services::FsService::Instance().ReadFile(path, offset, length, &buf))
     return {"cannot open file: " + path, true};
+
+  if (!utf8::IsText(buf))
+    return {"file is not UTF-8 text (binary or invalid encoding): " + path +
+            "\nUse GET /fs/download?path=" + path +
+            " to transfer binary files.", true};
 
   char header[128];
   snprintf(header, sizeof(header), "Read %zu bytes from offset %lld:\n",
@@ -758,7 +765,8 @@ ToolResult FsGrepTool::Execute(const nlohmann::json& arguments) {
     }
   }
 
-  return {matches.dump(2), false};
+  return {matches.dump(2, ' ', false, nlohmann::json::error_handler_t::replace),
+          false};
 }
 
 // ── fs_replace ───────────────────────────────────────────────────────────────

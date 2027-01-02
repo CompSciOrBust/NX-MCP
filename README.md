@@ -103,7 +103,7 @@ USB MCP requests are limited to 256 KiB and responses to 4 MiB. USB works indepe
 | Tool | Description | Switch 1 | Switch 2 |
 |------|-------------|----------|----------|
 | `fs_list_dir` | List directory contents on the SD card | Yes | Yes |
-| `fs_read_file` | Read text file content (up to 64 KB per call) | Yes | Yes |
+| `fs_read_file` | Read UTF-8 text content (up to 64 KB per call); binary files return an error, use `/fs/download` | Yes | Yes |
 | `fs_write_file` | Write UTF-8 text to a file, overwriting existing content; optionally create missing parent directories | Yes | Yes |
 | `fs_delete` | Delete a file or empty directory | Yes | Yes |
 | `fs_mkdir` | Create a directory, optionally creating missing parent directories | Yes | Yes |
@@ -189,7 +189,7 @@ For `fs_write_file`, `fs_mkdir`, `fs_rename`, and `fs_zip`, set the optional boo
 
 ## File Transfer
 
-The `fs_read_file` and `fs_write_file` tools pass file contents through the MCP response, which loads them into the LLM's context. For large files — binaries, assets, compiled builds — use these plain HTTP endpoints instead to transfer data directly without consuming context:
+`fs_read_file` returns UTF-8 text only and rejects binary or invalid-UTF-8 files with `isError`; `fs_write_file` writes UTF-8 text. Both pass content through the MCP response, which loads it into the LLM's context. For large files — binaries, assets, compiled builds — use these plain HTTP endpoints instead to transfer data directly without consuming context:
 
 | Method | Path | Description | Switch 1 | Switch 2 |
 |--------|------|-------------|----------|----------|

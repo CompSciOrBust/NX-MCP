@@ -36,47 +36,53 @@ RequestResult McpRequestHandler::Handle(
 std::optional<std::string> McpRequestHandler::HandleRequest(const std::string& body) {
   const auto rpc = nlohmann::json::parse(body, nullptr, false);
   if (rpc.is_discarded() || !rpc.is_object())
-    return mcp::BuildError(nullptr, mcp::errors::kParseError, "Parse error").dump();
+    return mcp::Serialize(
+        mcp::BuildError(nullptr, mcp::errors::kParseError, "Parse error"));
 
   if (!rpc.contains("jsonrpc") || rpc["jsonrpc"] != "2.0" ||
       !rpc.contains("method") || !rpc["method"].is_string())
-    return mcp::BuildError(nullptr, mcp::errors::kInvalidRequest,
-                              "Invalid Request").dump();
+    return mcp::Serialize(mcp::BuildError(nullptr, mcp::errors::kInvalidRequest,
+                                          "Invalid Request"));
 
   if (!rpc.contains("id")) return std::nullopt;
 
   const auto& id = rpc["id"];
   if (id.is_null() || (!id.is_string() && !id.is_number_integer()))
-    return mcp::BuildError(nullptr, mcp::errors::kInvalidRequest,
-                              "Invalid Request").dump();
+    return mcp::Serialize(mcp::BuildError(nullptr, mcp::errors::kInvalidRequest,
+                                          "Invalid Request"));
 
   const auto params_it = rpc.find("params");
   const auto empty_params = nlohmann::json::object();
   const auto& params = params_it == rpc.end() ? empty_params : *params_it;
   if (!params.is_object())
-    return mcp::BuildError(id, mcp::errors::kInvalidParams,
-                              "Invalid params: params must be an object").dump();
+    return mcp::Serialize(mcp::BuildError(
+        id, mcp::errors::kInvalidParams,
+        "Invalid params: params must be an object"));
 
   const auto meta = params.find("_meta");
-  if (meta != params.end() &&
+  if (meta != params.end() && meta->is_object() &&
       meta->contains("io.modelcontextprotocol/protocolVersion")) {
     const auto& version = (*meta)["io.modelcontextprotocol/protocolVersion"];
     if (!version.is_string())
-      return mcp::BuildError(id, mcp::errors::kInvalidParams,
-                                "Invalid params: missing protocolVersion in _meta").dump();
+      return mcp::Serialize(mcp::BuildError(
+          id, mcp::errors::kInvalidParams,
+          "Invalid params: missing protocolVersion in _meta"));
     if (!meta->contains("io.modelcontextprotocol/clientCapabilities"))
-      return mcp::BuildError(id, mcp::errors::kInvalidParams,
-                                "Invalid params: missing clientCapabilities in _meta").dump();
+      return mcp::Serialize(mcp::BuildError(
+          id, mcp::errors::kInvalidParams,
+          "Invalid params: missing clientCapabilities in _meta"));
 
     const auto& requested = version.get_ref<const std::string&>();
     if (requested != mcp::kVersion)
-      return mcp::BuildError(id, mcp::errors::kUnsupportedProtocolVersion,
-                           "Unsupported protocol version",
-                           nlohmann::json{{"supported", mcp::kSupportedVersions},
-                                       {"requested", requested}}).dump();
+      return mcp::Serialize(
+          mcp::BuildError(id, mcp::errors::kUnsupportedProtocolVersion,
+                          "Unsupported protocol version",
+                          nlohmann::json{{"supported", mcp::kSupportedVersions},
+                                         {"requested", requested}}));
   }
 
-  return mcp_service_.Dispatch(rpc["method"].get<std::string>(), params, id).dump();
+  return mcp::Serialize(
+      mcp_service_.Dispatch(rpc["method"].get<std::string>(), params, id));
 }
 
 }  // namespace services

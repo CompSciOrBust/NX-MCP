@@ -349,3 +349,19 @@ TEST_CASE_METHOD(Fixture, "USB cancels a request waiting for service access on s
   Send(Frame(usb::Opcode::kPing, ""));
   REQUIRE(Receive().status == usb::Status::kOk);
 }
+
+TEST_CASE_METHOD(Fixture, "USB replaces invalid UTF-8 in RPC responses without losing framing") {
+  mock::g_dispatch_result = {
+      {"jsonrpc", "2.0"}, {"id", 1},
+      {"result", {{"text", std::string("usb\xff\xfetext")}}}};
+  REQUIRE(server_.Start());
+  Send(Frame(usb::Opcode::kMcpRpc, R"({"jsonrpc":"2.0","id":1,"method":"ping"})"));
+  const auto reply = Receive();
+  REQUIRE(reply.status == usb::Status::kOk);
+  const std::string text = nlohmann::json::parse(reply.body)["result"]["text"];
+  REQUIRE(text.find("\xEF\xBF\xBD") != std::string::npos);
+  REQUIRE(text.find("usb") != std::string::npos);
+  REQUIRE(text.find("text") != std::string::npos);
+  Send(Frame(usb::Opcode::kPing, ""));
+  REQUIRE(Receive().status == usb::Status::kOk);
+}

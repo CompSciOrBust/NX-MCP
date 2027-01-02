@@ -13,4 +13,8 @@ inline nlohmann::json BuildError(const nlohmann::json& id, int code,
   return {{"jsonrpc", "2.0"}, {"id", id}, {"error", error}};
 }
 
+inline std::string Serialize(const nlohmann::json& json) {
+  return json.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
+}
+
 }  // namespace mcp
