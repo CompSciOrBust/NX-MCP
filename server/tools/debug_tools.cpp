@@ -1,3 +1,4 @@
+#ifndef __SWITCH2__
 #include "debug_tools.hpp"
 #include "tool_registry.hpp"
 #include "tool_util.hpp"
@@ -1816,3 +1817,5 @@ ToolResult DebugScanClearTool::Execute(const nlohmann::json&) {
 }
 
 }  // namespace tools
+
+#endif  // !__SWITCH2__

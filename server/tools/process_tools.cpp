@@ -1,3 +1,4 @@
+#ifndef __SWITCH2__
 #include "process_tools.hpp"
 #include "tool_registry.hpp"
 #include "tool_util.hpp"
@@ -263,3 +264,5 @@ ToolResult PmLaunchTool::Execute(const nlohmann::json& arguments) {
 }
 
 }  // namespace tools
+
+#endif  // !__SWITCH2__

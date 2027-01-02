@@ -1,3 +1,4 @@
+#ifndef __SWITCH2__
 #include "nsp_install_service.hpp"
 #include "fs_service.hpp"
 #include "led_notif.hpp"
@@ -510,3 +511,5 @@ NspInstallStatus NspInstallService::Install(
 }
 
 }  // namespace services
+
+#endif  // !__SWITCH2__

@@ -27,11 +27,11 @@ ResourceRegistry::ResourceRegistry() {
   Register({
     "nxmcp://docs/file-transfer",
     "File Transfer",
-    "HTTP endpoints for downloading, uploading, and installing files",
+    "HTTP endpoints for transferring files",
     "text/plain",
     "FILE TRANSFER — HTTP endpoints under /fs/\n"
     "\n"
-    "All three endpoints stream in 64 KB chunks. Arbitrarily large files are supported.\n"
+    "File transfers stream in 64 KB chunks. Arbitrarily large files are supported.\n"
     "Prefer these over fs_ MCP tools for large files to avoid loading content into context.\n"
     "Use get_network_status to find the IPv4 address and get_module_port to find\n"
     "the configured HTTP port and whether networking is enabled.\n"
@@ -43,11 +43,13 @@ ResourceRegistry::ResourceRegistry() {
     "Upload — stream a file from the local machine to the SD card:\n"
     "  curl -s -X PUT \"http://<ip>:<port>/fs/upload?path=<sdmc_path>\" --data-binary @<local_file>\n"
     "\n"
+#ifndef __SWITCH2__
     "Install NSP — stream an NSP directly into NCM content storage (no full write to SD):\n"
     "  curl -s -X PUT \"http://<ip>:<port>/fs/install/nsp?storage=sd\" \\\n"
     "    -H \"Content-Type: application/octet-stream\" --data-binary @<local.nsp>\n"
     "  storage=sd (default) or storage=nand\n"
     "  See nxmcp://docs/nsp-install for full details and limitations.\n"
+#endif
   });
 
   Register({
@@ -75,6 +77,7 @@ ResourceRegistry::ResourceRegistry() {
     "to inspect network status or disable airplane mode while Wi-Fi is down.\n"
   });
 
+#ifndef __SWITCH2__
   Register({
     "nxmcp://docs/nsp-install",
     "NSP Install",
@@ -120,6 +123,8 @@ ResourceRegistry::ResourceRegistry() {
     "without tickets. RightsId-encrypted NSPs (requiring a title key) will fail.\n"
   });
 
+#endif  // !__SWITCH2__
+
   Register({
     "nxmcp://docs/save-data",
     "Save Data",
@@ -139,6 +144,7 @@ ResourceRegistry::ResourceRegistry() {
     "  Use the mount name as the path prefix, e.g. \"save:/\" or \"save:/file.dat\".\n"
   });
 
+#ifndef __SWITCH2__
   Register({
     "nxmcp://docs/process-model",
     "Process Model",
@@ -167,6 +173,8 @@ ResourceRegistry::ResourceRegistry() {
     "the new binary immediately.\n"
   });
 
+#endif  // !__SWITCH2__
+
   Register({
     "nxmcp://docs/sysmodule-install",
     "Sysmodule Install",
@@ -188,12 +196,16 @@ ResourceRegistry::ResourceRegistry() {
     "  1. Inspect the zip to find the atmosphere/contents/<title_id>/ structure.\n"
     "  2. Create directories with fs_mkdir (use create_parents for missing parents).\n"
     "  3. Upload each file with /fs/upload.\n"
+#ifndef __SWITCH2__
     "  4. Launch immediately with pm_launch <program_id> — no reboot needed on CFW.\n"
+#endif
     "\n"
     "Tesla overlays:\n"
     "  .ovl files go in sdmc:/switch/.overlays/\n"
     "  nx-ovlloader (program ID 0x420000000007E51A) must be running.\n"
+#ifndef __SWITCH2__
     "  Launch with pm_launch if not already running.\n"
+#endif
     "  Open Tesla overlay menu: L + DPad-Down + R-stick click.\n"
     "\n"
     "NRO homebrew apps go in sdmc:/switch/\n"
