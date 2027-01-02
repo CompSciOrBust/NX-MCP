@@ -12,7 +12,7 @@ class UsbServer {
  public:
   ~UsbServer();
 
-  bool Start();
+  Result Start();
   void Stop();
   void Suspend();
   void Resume();

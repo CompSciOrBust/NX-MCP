@@ -57,7 +57,7 @@ inline constexpr const char* kServerVersion = detail::kVersionStr.buf;
 inline constexpr const char* kInstructions =
 #ifdef __SWITCH2__
     "You are connected to a Nintendo Switch 2 running Horizon OS via the NX-MCP kaiHEN plugin.\n"
-    "The HTTP transport and MCP discovery are supported; individual tools and USB are pending Switch 2 validation.\n"
+    "HTTP and USB transports are available; individual MCP tools are pending Switch 2 validation.\n"
     "\n"
     "Filesystem — use the sdmc:/ prefix for all FS tool paths:\n"
     "  sdmc:/                            SD card root\n"

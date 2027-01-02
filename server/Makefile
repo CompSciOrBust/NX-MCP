@@ -62,7 +62,7 @@ export DEPSDIR	:=	$(CURDIR)/$(BUILD)
 
 CPPFILES	:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(CURDIR)/$(dir)/*.cpp)))
 ifeq ($(PLATFORM),switch2)
-CPPFILES := $(filter-out usb_server.cpp power_monitor.cpp,$(CPPFILES))
+CPPFILES := $(filter-out power_monitor.cpp,$(CPPFILES))
 endif
 CFILES		:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(CURDIR)/$(dir)/*.c)))
 SFILES		:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(CURDIR)/$(dir)/*.s)))

@@ -214,7 +214,7 @@ Result usbCommsGetWriteResult(u32, u32* transferred, u32) {
 
 TEST_CASE_METHOD(Fixture, "USB retries initialization and serves a ping") {
   g_init_failures = 1;
-  REQUIRE(server_.Start());
+  REQUIRE(R_SUCCEEDED(server_.Start()));
   REQUIRE(WaitFor([] { return g_initialized && g_init_calls == 2; }));
   Send(Frame(usb::Opcode::kPing, ""));
   const auto reply = Receive();
@@ -223,7 +223,7 @@ TEST_CASE_METHOD(Fixture, "USB retries initialization and serves a ping") {
 }
 
 TEST_CASE_METHOD(Fixture, "USB modern validation and notifications match HTTP") {
-  REQUIRE(server_.Start());
+  REQUIRE(R_SUCCEEDED(server_.Start()));
   const nlohmann::json rpc = {
       {"jsonrpc", "2.0"}, {"id", 1}, {"method", "ping"},
       {"params", {{"_meta", {{"io.modelcontextprotocol/protocolVersion", "invalid"},
@@ -240,7 +240,7 @@ TEST_CASE_METHOD(Fixture, "USB modern validation and notifications match HTTP") 
 }
 
 TEST_CASE_METHOD(Fixture, "USB discards invalid frame data and recovers on a fresh session") {
-  REQUIRE(server_.Start());
+  REQUIRE(R_SUCCEEDED(server_.Start()));
   REQUIRE(WaitFor([] { return g_initialized; }));
   const usb::RequestHeader invalid{usb::kMagic, 1, 0, 0,
                                   static_cast<uint32_t>(usb::kMaxPayloadSize + 1)};
@@ -252,7 +252,7 @@ TEST_CASE_METHOD(Fixture, "USB discards invalid frame data and recovers on a fre
 }
 
 TEST_CASE_METHOD(Fixture, "USB sleep during idle read tears down on its worker and resumes") {
-  REQUIRE(server_.Start());
+  REQUIRE(R_SUCCEEDED(server_.Start()));
   REQUIRE(WaitFor([] { return g_read_calls > 0; }));
   server_.Suspend();
   server_.Resume();
@@ -262,7 +262,7 @@ TEST_CASE_METHOD(Fixture, "USB sleep during idle read tears down on its worker a
 }
 
 TEST_CASE_METHOD(Fixture, "USB does not dispatch while another transport holds the request lock") {
-  REQUIRE(server_.Start());
+  REQUIRE(R_SUCCEEDED(server_.Start()));
   std::unique_lock<std::recursive_mutex> request_lock(services::RequestMutex());
   Send(Frame(usb::Opcode::kMcpRpc, R"({"jsonrpc":"2.0","id":1,"method":"ping"})"));
   REQUIRE(WaitFor([] { return g_read_calls > 1 && g_input.empty(); }));
@@ -275,7 +275,7 @@ TEST_CASE_METHOD(Fixture, "USB does not dispatch while another transport holds t
 }
 
 TEST_CASE_METHOD(Fixture, "USB closes a partial request on disconnect and accepts a new one") {
-  REQUIRE(server_.Start());
+  REQUIRE(R_SUCCEEDED(server_.Start()));
   std::string frame = Frame(usb::Opcode::kMcpRpc, R"({"jsonrpc":"2.0","id":1,"method":"ping"})");
   Send(frame.substr(0, frame.size() - 3));
   REQUIRE(WaitFor([] { return g_read_calls > 1 && g_input.empty(); }));
@@ -295,7 +295,7 @@ TEST_CASE_METHOD(Fixture, "USB closes a partial request on disconnect and accept
 
 TEST_CASE_METHOD(Fixture, "USB allocation failure returns a transport error and resets framing") {
   mock::g_throw_bad_alloc = true;
-  REQUIRE(server_.Start());
+  REQUIRE(R_SUCCEEDED(server_.Start()));
   Send(Frame(usb::Opcode::kMcpRpc, R"({"jsonrpc":"2.0","id":1,"method":"ping"})"));
   const auto reply = Receive();
   REQUIRE(reply.status == usb::Status::kError);
@@ -306,7 +306,7 @@ TEST_CASE_METHOD(Fixture, "USB allocation failure returns a transport error and 
 }
 
 TEST_CASE_METHOD(Fixture, "USB host autosuspend preserves an idle framing session") {
-  REQUIRE(server_.Start());
+  REQUIRE(R_SUCCEEDED(server_.Start()));
   REQUIRE(WaitFor([] { return g_read_calls > 0; }));
   {
     std::lock_guard<std::mutex> lock(g_mutex);
@@ -323,7 +323,7 @@ TEST_CASE_METHOD(Fixture, "USB host autosuspend preserves an idle framing sessio
 
 TEST_CASE_METHOD(Fixture, "USB rejects oversized RPC responses without losing framing") {
   mock::g_dispatch_result = {{"result", std::string(usb::kMaxResponseSize, 'x')}};
-  REQUIRE(server_.Start());
+  REQUIRE(R_SUCCEEDED(server_.Start()));
   Send(Frame(usb::Opcode::kMcpRpc, R"({"jsonrpc":"2.0","id":1,"method":"ping"})"));
   const auto reply = Receive();
   REQUIRE(reply.status == usb::Status::kError);
@@ -333,7 +333,7 @@ TEST_CASE_METHOD(Fixture, "USB rejects oversized RPC responses without losing fr
 }
 
 TEST_CASE_METHOD(Fixture, "USB cancels a request waiting for service access on sleep") {
-  REQUIRE(server_.Start());
+  REQUIRE(R_SUCCEEDED(server_.Start()));
   std::unique_lock<std::recursive_mutex> request_lock(services::RequestMutex());
   Send(Frame(usb::Opcode::kMcpRpc, R"({"jsonrpc":"2.0","id":1,"method":"ping"})"));
   REQUIRE(WaitFor([] { return g_read_calls > 1 && g_input.empty(); }));
