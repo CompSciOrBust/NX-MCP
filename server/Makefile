@@ -7,18 +7,32 @@ $(error "Please set DEVKITPRO in your environment. export DEVKITPRO=<path to>/de
 endif
 
 TOPDIR ?= $(CURDIR)
+
+PLATFORM ?= switch1
+ifeq ($(PLATFORM),switch1)
 include $(DEVKITPRO)/libnx/switch_rules
+TARGET := exefs
+BUILD := build
+CPU := -march=armv8-a+crc+crypto -mtune=cortex-a57
+MODULE_LIBS := -lnx
+CONFIG_JSON := sysmodule.json
+else ifeq ($(PLATFORM),switch2)
+include $(DEVKITPRO)/libounce/switch2_rules
+TARGET := nx-mcp
+BUILD := build-switch2
+CPU := $(SWITCH2_CPU)
+MODULE_LIBS := -ljpeg -lkaihen_plugin -lounce_core
+else
+$(error Unsupported PLATFORM "$(PLATFORM)"; use switch1 or switch2)
+endif
 
 #---------------------------------------------------------------------------------
-TARGET		:=	exefs
-BUILD		:=	build
 SOURCES		:=	. http controllers services tools ipc usb ../common
 DATA		:=	data
 INCLUDES	:=	. http controllers services tools ipc usb ../common ../vendor/json/single_include
-CONFIG_JSON	:=	sysmodule.json
 #---------------------------------------------------------------------------------
 
-ARCH	:=	-march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE
+ARCH	:=	$(CPU) -mtp=soft -fPIE
 
 CFLAGS	:=	-g -Wall -O2 -ffunction-sections \
 			$(ARCH) $(DEFINES)
@@ -28,9 +42,9 @@ CFLAGS	+=	$(INCLUDE) -D__SWITCH__
 CXXFLAGS	:=	$(CFLAGS) -std=c++17
 
 ASFLAGS	:=	-g $(ARCH)
-LDFLAGS	=	-specs=$(DEVKITPRO)/libnx/switch.specs -g $(ARCH) -Wl,-Map,$(notdir $*.map)
+LDFLAGS	=	-specs=$(LIBNX)/switch.specs -g $(ARCH) -Wl,-Map,$(notdir $*.map)
 
-LIBS	:=	-lcurl -lminizip -lz -lnx
+LIBS	:=	-lcurl -lminizip -lz $(MODULE_LIBS)
 
 LIBDIRS	:=	$(PORTLIBS) $(LIBNX)
 
@@ -47,6 +61,9 @@ export VPATH	:=	$(foreach dir,$(SOURCES),$(CURDIR)/$(dir)) \
 export DEPSDIR	:=	$(CURDIR)/$(BUILD)
 
 CPPFILES	:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(CURDIR)/$(dir)/*.cpp)))
+ifeq ($(PLATFORM),switch2)
+CPPFILES := $(filter-out power_monitor.cpp,$(CPPFILES))
+endif
 CFILES		:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(CURDIR)/$(dir)/*.c)))
 SFILES		:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(CURDIR)/$(dir)/*.s)))
 BINFILES	:=	$(foreach dir,$(DATA),$(notdir $(wildcard $(dir)/*.*)))
@@ -68,7 +85,9 @@ export INCLUDE	:=	$(foreach dir,$(INCLUDES),-I$(CURDIR)/$(dir)) \
 
 export LIBPATHS	:=	$(foreach dir,$(LIBDIRS),-L$(dir)/lib)
 
+ifneq ($(CONFIG_JSON),)
 export APP_JSON	:=	$(TOPDIR)/$(CONFIG_JSON)
+endif
 
 .PHONY: $(BUILD) clean all
 
@@ -89,9 +108,13 @@ else
 
 DEPENDS	:=	$(OFILES:.o=.d)
 
+ifeq ($(PLATFORM),switch1)
 all	:	$(OUTPUT).nsp
 
 $(OUTPUT).nsp	:	$(OUTPUT).nso $(OUTPUT).npdm
+else
+all	:	$(OUTPUT).nso
+endif
 
 $(OUTPUT).nso	:	$(OUTPUT).elf
 

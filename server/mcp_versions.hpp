@@ -55,6 +55,18 @@ inline constexpr VersionStr kVersionStr{
 inline constexpr const char* kServerVersion = detail::kVersionStr.buf;
 
 inline constexpr const char* kInstructions =
+#ifdef __SWITCH2__
+    "You are connected to a Nintendo Switch 2 running Horizon OS via the NX-MCP kaiHEN plugin.\n"
+    "HTTP and USB transports are available; individual MCP tools are pending Switch 2 validation.\n"
+    "\n"
+    "Filesystem — use the sdmc:/ prefix for all FS tool paths:\n"
+    "  sdmc:/                            SD card root\n"
+    "  sdmc:/kaihen/plugins/             kaiHEN native plugins\n"
+    "  sdmc:/kaihen/contents/            kaiHEN LayeredFS patches\n"
+    "  sdmc:/kaihen/config/              kaiHEN configuration\n"
+    "  sdmc:/switch/                     homebrew NRO applications\n"
+    "\n"
+#else
     "You are connected to a Nintendo Switch running Horizon OS via the NX-MCP sysmodule "
     "(title ID 0x4200000000057331), loaded by Atmosphère custom firmware.\n"
     "\n"
@@ -67,14 +79,23 @@ inline constexpr const char* kInstructions =
     "\n"
     "Homebrew: to boot into hbmenu, press A to launch a game then immediately press and "
     "hold R throughout the entire launch sequence. Always use hid_sequence for this.\n"
+#endif
     "\n"
     "Module health: curl http://<ip>:<port>/ping (default port 57331) — a live module returns \"pong\".\n"
     "\n"
     "Detailed documentation is available as MCP resources — fetch them as needed:\n"
+#ifdef __SWITCH2__
+    "  nxmcp://docs/file-transfer       HTTP endpoints for download and upload\n"
+#else
     "  nxmcp://docs/file-transfer       HTTP endpoints for download, upload, and NSP install\n"
     "  nxmcp://docs/nsp-install         Streaming NSP installer details and error codes\n"
+#endif
     "  nxmcp://docs/save-data           Rules for mounting and editing game save data\n"
+#ifdef __SWITCH2__
+    "  nxmcp://docs/sysmodule-install   kaiHEN native plugin layout\n";
+#else
     "  nxmcp://docs/process-model       Horizon OS process pools, program IDs, pm_ tools\n"
     "  nxmcp://docs/sysmodule-install   Atmosphère sysmodule and Tesla overlay layout\n";
+#endif
 
 }  // namespace mcp

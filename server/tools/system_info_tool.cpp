@@ -1,6 +1,7 @@
 #include "system_info_tool.hpp"
 #include "tool_registry.hpp"
 #include "tool_util.hpp"
+#include "kaihen_util.hpp"
 #include <switch.h>
 #include <cstdio>
 #include <string>
@@ -13,7 +14,11 @@ static bool kRegistered =
 std::string SystemInfoTool::Name() const { return "get_system_info"; }
 
 std::string SystemInfoTool::Description() const {
+#ifdef __SWITCH2__
+  return "Returns Switch 2 firmware version, kaiHEN protocol version, hardware type, and system tick.";
+#else
   return "Returns Switch firmware version, Atmosphère version, hardware type, emuMMC status, and system tick.";
+#endif
 }
 
 nlohmann::json SystemInfoTool::InputSchema() const {
@@ -24,21 +29,49 @@ nlohmann::json SystemInfoTool::InputSchema() const {
   };
 }
 
+#ifndef __SWITCH2__
 // Atmosphere-specific SPL config items (stable Exosphere ABI).
 static constexpr SplConfigItem kExosphereApiVersion = (SplConfigItem)65000;
 static constexpr SplConfigItem kExosphereEmummcType = (SplConfigItem)65007;
+#endif
 
 ToolResult SystemInfoTool::Execute(const nlohmann::json&) {
   Result rc = setsysInitialize();
   if (R_FAILED(rc))
     return {"setsysInitialize failed: " + FmtRc(rc), true};
 
+#ifndef __SWITCH2__
   u32 ver = hosversionGet();
+#endif
   u64 tick = svcGetSystemTick();
 
   SetSysFirmwareVersion fw{};
-  setsysGetFirmwareVersion(&fw);
+  rc = setsysGetFirmwareVersion(&fw);
   setsysExit();
+
+#ifdef __SWITCH2__
+  if (R_FAILED(rc)) return {"setsysGetFirmwareVersion failed: " + FmtRc(rc), true};
+
+  Service hen = {};
+  HenStatus status = {};
+  rc = OpenHen(&hen);
+  if (R_SUCCEEDED(rc)) {
+    rc = henGetStatus(&hen, &status);
+    serviceClose(&hen);
+  }
+  const std::string protocol_version = R_SUCCEEDED(rc)
+      ? std::to_string(status.protocol_version)
+      : "unavailable (" + FmtRc(rc) + ")";
+
+  char buf[512];
+  snprintf(buf, sizeof(buf),
+      "Firmware:        %s (%u.%u.%u)\n"
+      "kaiHEN protocol: %s\n"
+      "Hardware:        Nintendo Switch 2\n"
+      "Tick:            %llu",
+      fw.display_version, fw.major, fw.minor, fw.micro,
+      protocol_version.c_str(), static_cast<unsigned long long>(tick));
+#else
 
   // Atmosphere version and emuMMC type via Exosphere config items.
   u64 ams_api = 0;
@@ -82,6 +115,7 @@ ToolResult SystemInfoTool::Execute(const nlohmann::json&) {
       hw_str,
       emummc_str,
       (unsigned long long)tick);
+#endif
 
   return {buf, false};
 }

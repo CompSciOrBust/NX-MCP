@@ -177,7 +177,7 @@ int SocketServer::CreateServerSocket(uint16_t port) {
 
 bool SocketServer::IsSuspended() {
   mutexLock(&mutex_);
-  bool suspended = suspended_;
+  bool suspended = suspended_ || IsStopped();
   mutexUnlock(&mutex_);
   return suspended;
 }
@@ -187,7 +187,7 @@ void SocketServer::WaitWhileSuspended() {
   if (suspended_) {
     idle_ = true;
     condvarWakeAll(&cond_);
-    while (suspended_) condvarWait(&cond_, &mutex_);
+    while (suspended_ && !IsStopped()) condvarWait(&cond_, &mutex_);
   }
   idle_ = false;
   mutexUnlock(&mutex_);
@@ -225,9 +225,17 @@ void SocketServer::Resume() {
   mutexUnlock(&mutex_);
 }
 
+void SocketServer::Stop() {
+  mutexLock(&mutex_);
+  stopped_.store(true);
+  condvarWakeAll(&cond_);
+  mutexUnlock(&mutex_);
+}
+
 void SocketServer::Run(uint16_t port) {
-  while (true) {
+  while (!IsStopped()) {
     WaitWhileSuspended();
+    if (IsStopped()) break;
 
     int server_fd = CreateServerSocket(port);
     if (server_fd < 0) {

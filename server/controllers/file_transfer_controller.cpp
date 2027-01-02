@@ -45,6 +45,7 @@ std::string FileTransferController::ParsePathParam(const std::string& qs) {
   return UrlDecode(qs.substr(pos, end == std::string::npos ? std::string::npos : end - pos));
 }
 
+#ifndef __SWITCH2__
 std::string FileTransferController::ParseStorageParam(const std::string& qs) {
   const std::string key = "storage=";
   auto pos = qs.find(key);
@@ -53,6 +54,8 @@ std::string FileTransferController::ParseStorageParam(const std::string& qs) {
   auto end = qs.find('&', pos);
   return qs.substr(pos, end == std::string::npos ? std::string::npos : end - pos);
 }
+
+#endif  // !__SWITCH2__
 
 http::Response FileTransferController::Handle(const http::Request& req) {
   if (req.path == "/fs/download") {
@@ -102,6 +105,7 @@ http::Response FileTransferController::Handle(const http::Request& req) {
     return http::Response::Ok("OK", "text/plain");
   }
 
+#ifndef __SWITCH2__
   if (req.path == "/fs/install/nsp") {
     if (req.method != "PUT" && req.method != "POST") return http::Response::MethodNotAllowed();
 
@@ -156,6 +160,8 @@ http::Response FileTransferController::Handle(const http::Request& req) {
       std::string("{\"success\":false,\"error\":\"") + error + "\"}",
       "application/json");
   }
+
+#endif  // !__SWITCH2__
 
   return http::Response::NotFound();
 }

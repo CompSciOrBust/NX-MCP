@@ -47,12 +47,16 @@ class PromptScene : public Scene {
   void Install() {
     status_label_->SetText("Installing...");
     Arriba::drawFrame();
-    if (!InstallNsp()) {
+    if (!InstallModule()) {
       status_label_->SetText("Install failed. Please try again.");
       return;
     }
 
+    #ifdef __SWITCH2__
+    state_.status = ModuleRestart();
+    #else
     state_.status = update_ ? ModuleRestart() : "Module installed";
+    #endif
     state_.module = QueryModuleInfo();
     RequestScene(SceneId::kHome);
   }
