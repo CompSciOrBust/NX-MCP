@@ -17,6 +17,7 @@ constexpr Version kExpectedVersion = {1, 1, 0, 0};
 struct ModuleInfo {
   bool running = false;
   Version version = {};
+  bool version_available = false;
   bool config_available = false;
   mcp::ServerConfig config;
 };

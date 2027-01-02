@@ -46,10 +46,10 @@ class HomeScene : public Scene {
                 state_.status = ModuleKill();
                 state_.module = QueryModuleInfo();
               });
-    boot2_button_ = AddButton("", kButtonX, 549, kButtonWidth, kButtonHeight,
+    auto_start_button_ = AddButton("", kButtonX, 549, kButtonWidth, kButtonHeight,
                             [this] {
-                              state_.status = ToggleBoot2Flag();
-                              state_.boot2_enabled = Boot2Enabled();
+                              state_.status = ToggleAutoStart();
+                              state_.auto_start_enabled = AutoStartEnabled();
                             });
 
     status_label_ = AddLabel("", kBodyFont, kLeft, 615, kMutedColor, true);
@@ -60,12 +60,12 @@ class HomeScene : public Scene {
   void Refresh() override {
     const auto& module = state_.module;
     char version[80];
-    if (module.running) {
+    if (module.running && module.version_available) {
       snprintf(version, sizeof(version), "Running v%u.%u.%u%s",
                module.version.major_, module.version.minor_,
                module.version.patch_, IsOutdated(module) ? " (outdated)" : "");
     } else {
-      snprintf(version, sizeof(version), "Stopped");
+      snprintf(version, sizeof(version), module.running ? "Running (IPC unavailable)" : "Stopped");
     }
     module_label_->SetText(version);
     module_label_->setColour(IsOutdated(module) ? kWarningColor :
@@ -98,10 +98,10 @@ class HomeScene : public Scene {
     upload_label_->SetText("Remote update port:  " + std::to_string(kUploadPort) +
         (state_.upload_available ? "" : "  (unavailable)"));
 
-    const std::string boot2 = "Boot2: " + ModeText(state_.boot2_enabled);
-    if (boot2 != boot2_label_) {
-      boot2_button_->setText(boot2.c_str());
-      boot2_label_ = boot2;
+    const std::string auto_start = "Auto-start: " + ModeText(state_.auto_start_enabled);
+    if (auto_start != auto_start_label_) {
+      auto_start_button_->setText(auto_start.c_str());
+      auto_start_label_ = auto_start;
     }
     status_label_->SetText(state_.status);
   }
@@ -117,8 +117,8 @@ class HomeScene : public Scene {
   Label* ip_label_;
   Label* upload_label_;
   Label* status_label_;
-  Button* boot2_button_;
-  std::string boot2_label_;
+  Button* auto_start_button_;
+  std::string auto_start_label_;
 };
 
 }  // namespace

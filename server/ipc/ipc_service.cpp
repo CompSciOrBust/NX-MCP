@@ -6,6 +6,38 @@
 
 namespace ipc {
 
+#ifdef __SWITCH2__
+namespace {
+
+constexpr u32 kCmdGetVersion = 0;
+static mcp::ServerConfig g_config;
+
+Result HandleCommand(u32 command_id, const void*, size_t,
+                     void* output, size_t* output_size, void*) {
+  if (command_id == kCmdGetVersion) {
+    std::memcpy(output, &mcp::kServerVersionInfo, sizeof(mcp::kServerVersionInfo));
+    *output_size = sizeof(mcp::kServerVersionInfo);
+    return 0;
+  }
+  if (command_id == mcp::kGetConfigCommand) {
+    std::memcpy(output, &g_config, sizeof(g_config));
+    *output_size = sizeof(g_config);
+    return 0;
+  }
+  return MAKERESULT(errors::kCmifModule, errors::kUnknownCommandDescription);
+}
+
+}  // namespace
+
+Result StartIpcService(PluginService* service, Handle control,
+                       const mcp::ServerConfig& config) {
+  g_config = config;
+  return pluginServiceStart(service, control, HandleCommand, nullptr);
+}
+
+#else
+
+
 // CMIF magic values (SFCI / SFCO in little-endian)
 static constexpr u32 kCmifInMagic  = 0x49434653u;
 static constexpr u32 kCmifOutMagic = 0x4F434653u;
@@ -140,5 +172,7 @@ void StartIpcThread(const mcp::ServerConfig& config) {
   threadCreate(&g_thread, IpcThread, nullptr, g_stack, kThreadStackSz, 44, 3);
   threadStart(&g_thread);
 }
+
+#endif  // __SWITCH2__
 
 }  // namespace ipc

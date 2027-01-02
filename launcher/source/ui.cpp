@@ -60,14 +60,14 @@ void RunUi() {
   LauncherState state;
   state.saved_config = mcp::LoadConfig();
 
-  if (MigrateLegacyInstall() && InstallNsp())
+  if (MigrateLegacyInstall() && InstallModule())
     state.status = ModuleRestart();
 
   state.module = QueryModuleInfo();
-  state.boot2_enabled = Boot2Enabled();
+  state.auto_start_enabled = AutoStartEnabled();
 
   SceneId id = SceneId::kHome;
-  if (access(kNspPath, F_OK) != 0) {
+  if (access(kModulePath, F_OK) != 0) {
     id = SceneId::kInstall;
   } else if (IsOutdated(state.module)) {
     id = SceneId::kUpdate;
@@ -94,7 +94,7 @@ void RunUi() {
     const bool main_scenes = id == SceneId::kHome || id == SceneId::kSettings;
     if (resumed || now >= next_refresh) {
       state.module = QueryModuleInfo();
-      state.boot2_enabled = Boot2Enabled();
+      state.auto_start_enabled = AutoStartEnabled();
       if (main_scenes) RefreshConnection(state, upload_fd, resumed);
       resumed = false;
       next_refresh = now + kRefreshInterval;

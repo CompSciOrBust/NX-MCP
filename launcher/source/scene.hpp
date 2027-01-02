@@ -20,7 +20,7 @@ struct LauncherState {
   mcp::ServerConfig saved_config;
   std::string ip;
   bool upload_available = false;
-  bool boot2_enabled = false;
+  bool auto_start_enabled = false;
   std::string status;
 };
 

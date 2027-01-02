@@ -1,3 +1,4 @@
+#ifndef __SWITCH2__
 #include "nsp_install_tool.hpp"
 #include "tool_registry.hpp"
 #include "../services/fs_service.hpp"
@@ -94,3 +95,5 @@ ToolResult NspInstallTool::Execute(const nlohmann::json& arguments) {
 }
 
 }  // namespace tools
+
+#endif  // !__SWITCH2__

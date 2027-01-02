@@ -10,7 +10,12 @@ namespace {
 
 constexpr size_t kThreadStackSize = 0x20000;
 constexpr int kThreadPriority = 0x2C;
+#ifdef __SWITCH2__
+// kaiHEN supplies the process's allowed cores.
+constexpr int kThreadCore = -2;
+#else
 constexpr int kThreadCore = 3;
+#endif
 constexpr u64 kPollNs = 100000000ULL;
 constexpr u64 kRetryNs = 1000000000ULL;
 constexpr u64 kTransferTimeoutNs = 30000000000ULL;
@@ -21,21 +26,27 @@ UsbServer::~UsbServer() {
   Stop();
 }
 
-bool UsbServer::Start() {
-  if (thread_started_) return true;
+Result UsbServer::Start() {
+  if (thread_started_) return 0;
   running_.store(true);
-  if (R_FAILED(threadCreate(&thread_, ThreadEntry, this, nullptr,
-                            kThreadStackSize, kThreadPriority, kThreadCore))) {
+  int priority = kThreadPriority;
+  #ifdef __SWITCH2__
+  svcGetThreadPriority(&priority, CUR_THREAD_HANDLE);
+  #endif
+  Result rc = threadCreate(&thread_, ThreadEntry, this, nullptr,
+                           kThreadStackSize, priority, kThreadCore);
+  if (R_FAILED(rc)) {
     running_.store(false);
-    return false;
+    return rc;
   }
-  if (R_FAILED(threadStart(&thread_))) {
+  rc = threadStart(&thread_);
+  if (R_FAILED(rc)) {
     running_.store(false);
     threadClose(&thread_);
-    return false;
+    return rc;
   }
   thread_started_ = true;
-  return true;
+  return 0;
 }
 
 void UsbServer::Stop() {
