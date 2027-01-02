@@ -354,7 +354,7 @@ TEST_CASE_METHOD(Fixture, "USB replaces invalid UTF-8 in RPC responses without l
   mock::g_dispatch_result = {
       {"jsonrpc", "2.0"}, {"id", 1},
       {"result", {{"text", std::string("usb\xff\xfetext")}}}};
-  REQUIRE(server_.Start());
+  REQUIRE(R_SUCCEEDED(server_.Start()));
   Send(Frame(usb::Opcode::kMcpRpc, R"({"jsonrpc":"2.0","id":1,"method":"ping"})"));
   const auto reply = Receive();
   REQUIRE(reply.status == usb::Status::kOk);
