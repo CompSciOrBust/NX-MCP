@@ -1,6 +1,6 @@
 # NX-MCP
 
-A Nintendo Switch [sysmodule](https://switchbrew.org/wiki/Services_API) that hosts a [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server, letting an LLM control and inspect the console remotely over WiFi or USB.
+A Nintendo Switch and Nintendo Switch 2 [sysmodule](https://switchbrew.org/wiki/Services_API) that hosts a [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server, letting an LLM control and inspect the console remotely over WiFi or USB.
 
 The primary use case is **game and software development**: deploy builds to the SD card, launch and kill titles, inspect running processes, manipulate save data, send controller input to drive test scenarios, and capture screenshots - all from the same AI coding session producing the code. Connect Claude Code (or any MCP client) to your Switch and close the loop between writing code and seeing it run on hardware.
 
@@ -13,7 +13,7 @@ With the context NX-MCP provides, AI agents can autonomously pull crash reports,
 1. Download `launcher.nro` from the [latest release](https://github.com/CompSciOrBust/NX-MCP/releases/latest).
 2. Copy it to your Switch's SD card under `switch/`.
 3. Launch it and press **Install**.
-4. Optionally press **Toggle Boot2 Flag** to enable auto-start on boot.
+4. Optionally press **Auto-start** to enable auto-start on boot.
 
 ## Setting up over WiFi
 
@@ -206,11 +206,12 @@ Error codes: `invalid_pfs0`, `too_many_files`, `nca_install_failed`, `cnmt_missi
 
 ## Launcher
 
-The launcher NRO is a homebrew front-end for managing the sysmodule. It shows the console's IP and MCP port, and provides three actions:
+The launcher NRO is a homebrew front-end for managing the sysmodule. It shows the console's IP and MCP port, as well as providing a user interface for interacting with it.
 
-- **Restart Module** — terminate and re-launch the sysmodule
-- **Kill Module** — terminate without re-launching
-- **Toggle Boot2 Flag** — control whether the module auto-starts on boot
+- **Settings** — configure the sysmodule.
+- **Restart Module** — terminate and re-launch the sysmodule.
+- **Kill Module** — terminate without re-launching.
+- **Auto-start** — control whether the module auto-starts on boot.
 
 It also hosts an upload server on port **7332** for pushing sysmodule updates over the air (see [Building from Source](#building-from-source)).
 
