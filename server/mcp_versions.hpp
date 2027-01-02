@@ -66,7 +66,6 @@ inline constexpr const char* kInstructions =
     "  sdmc:/kaihen/config/              kaiHEN configuration\n"
     "  sdmc:/switch/                     homebrew NRO applications\n"
     "\n"
-    "The detailed MCP resources currently describe the Switch 1 environment.\n"
 #else
     "You are connected to a Nintendo Switch running Horizon OS via the NX-MCP sysmodule "
     "(title ID 0x4200000000057331), loaded by Atmosphère custom firmware.\n"
@@ -85,10 +84,18 @@ inline constexpr const char* kInstructions =
     "Module health: curl http://<ip>:<port>/ping (default port 57331) — a live module returns \"pong\".\n"
     "\n"
     "Detailed documentation is available as MCP resources — fetch them as needed:\n"
+#ifdef __SWITCH2__
+    "  nxmcp://docs/file-transfer       HTTP endpoints for download and upload\n"
+#else
     "  nxmcp://docs/file-transfer       HTTP endpoints for download, upload, and NSP install\n"
     "  nxmcp://docs/nsp-install         Streaming NSP installer details and error codes\n"
+#endif
     "  nxmcp://docs/save-data           Rules for mounting and editing game save data\n"
+#ifdef __SWITCH2__
+    "  nxmcp://docs/sysmodule-install   kaiHEN native plugin layout\n";
+#else
     "  nxmcp://docs/process-model       Horizon OS process pools, program IDs, pm_ tools\n"
     "  nxmcp://docs/sysmodule-install   Atmosphère sysmodule and Tesla overlay layout\n";
+#endif
 
 }  // namespace mcp

@@ -125,6 +125,7 @@ For `fs_write_file`, `fs_mkdir`, `fs_rename`, and `fs_zip`, set the optional boo
 | `pm_get_process_info` | Program ID and role for a process by PID | Yes | No |
 | `pm_kill` | Terminate a process by PID or program ID | Yes | No |
 | `pm_launch` | Launch a program by program ID | Yes | No |
+| `plugin_start` | Start an installed kaiHEN native plugin by folder name (`name`), even when auto-start is disabled | No | Yes |
 
 ### Debug
 | Tool | Description | Switch 1 | Switch 2 |
