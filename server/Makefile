@@ -21,7 +21,7 @@ include $(DEVKITPRO)/libounce/switch2_rules
 TARGET := nx-mcp
 BUILD := build-switch2
 CPU := $(SWITCH2_CPU)
-MODULE_LIBS := -lkaihen_plugin -lounce_core
+MODULE_LIBS := -ljpeg -lkaihen_plugin -lounce_core
 else
 $(error Unsupported PLATFORM "$(PLATFORM)"; use switch1 or switch2)
 endif
