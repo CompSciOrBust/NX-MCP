@@ -44,10 +44,20 @@ TEST_CASE("ResourceRegistry: All built-in docs are present") {
     return false;
   };
   REQUIRE(has("nxmcp://docs/file-transfer"));
+#ifdef __SWITCH2__
+  REQUIRE(has("nxmcp://docs/dump-exefs"));
+#else
+  REQUIRE_FALSE(has("nxmcp://docs/dump-exefs"));
+#endif
   REQUIRE(has("nxmcp://docs/network"));
+#ifdef __SWITCH2__
+  REQUIRE_FALSE(has("nxmcp://docs/nsp-install"));
+  REQUIRE_FALSE(has("nxmcp://docs/process-model"));
+#else
   REQUIRE(has("nxmcp://docs/nsp-install"));
-  REQUIRE(has("nxmcp://docs/save-data"));
   REQUIRE(has("nxmcp://docs/process-model"));
+#endif
+  REQUIRE(has("nxmcp://docs/save-data"));
   REQUIRE(has("nxmcp://docs/sysmodule-install"));
 }
 

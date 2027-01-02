@@ -7,6 +7,7 @@
 #include <cstring>
 #include <memory>
 
+#include "kaihen_util.hpp"
 #include "tool_registry.hpp"
 #include "tool_util.hpp"
 
@@ -15,17 +16,6 @@ namespace {
 
 constexpr int kMaxPollAttempts = 300;
 constexpr s64 kPollIntervalNs = 100'000'000LL;
-
-Result OpenHen(Service* hen) {
-  // Native plugins do not have the ldr:ro override provided to NROs.
-  Service ro = {};
-  Result rc = smGetService(&ro, "ldr:ro");
-  if (R_FAILED(rc)) return rc;
-  rc = kaihenAttachProcess(&ro);
-  if (R_SUCCEEDED(rc)) rc = kaihenOpenHomebrewSession(&ro, hen);
-  serviceClose(&ro);
-  return rc;
-}
 
 ToolResult StartPlugin(Service* hen, const HenPluginName& name) {
   Result rc = henRunPluginAction(hen, &name, HenPluginAction_Start);

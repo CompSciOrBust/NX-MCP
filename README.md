@@ -145,6 +145,7 @@ For `fs_write_file`, `fs_mkdir`, `fs_rename`, and `fs_zip`, set the optional boo
 | `debug_fill_memory` | Fill a memory range with a repeated byte pattern — up to 1 MB per call | Yes | No |
 | `debug_backtrace` | Walk the ARM64 call stack via frame pointer chain with offsets relative to code region base | Yes | No |
 | `debug_dump_code` | Dump all executable code regions to `sdmc:/dumps/<pid>/` as flat binaries named by base address | Yes | No |
+| `dump_exefs` | Dump an installed program’s ExeFS to the SD card by program ID, including executable modules and `main.npdm` | No | Yes |
 | `debug_dump_region` | Dump an arbitrary memory region to the SD card; unreadable subregions are zero-filled | Yes | No |
 | `debug_value_scan` | Cheat-engine style value scanner — `start` scans all readable memory for a value, `filter` narrows existing candidates | Yes | No |
 | `debug_scan_clear` | Discard all candidates stored by `debug_value_scan` to start a fresh scan | Yes | No |

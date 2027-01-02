@@ -52,6 +52,40 @@ ResourceRegistry::ResourceRegistry() {
 #endif
   });
 
+#ifdef __SWITCH2__
+  Register({
+    "nxmcp://docs/dump-exefs",
+    "Dump ExeFS",
+    "Extract installed executable files by program ID and download them",
+    "text/plain",
+    "DUMP EXEFS — dump_exefs\n"
+    "\n"
+    "Extracts the loader-visible ExeFS of an installed program without launching\n"
+    "it or attaching a debugger. Use the program ID, not the process PID.\n"
+    "\n"
+    "Arguments:\n"
+    "  program_id  Required hexadecimal program ID (optional 0x prefix).\n"
+    "  storage     Optional: auto (default), system (system NAND), nand (user\n"
+    "              NAND), sd, or gamecard. Auto tries these locations in order.\n"
+    "  output_dir  Optional new SD card directory, default\n"
+    "              sdmc:/dumps/exefs/<16-digit-program-id>. Existing directories\n"
+    "              are rejected to protect previous dumps.\n"
+    "\n"
+    "Switch 2 example — Capture2 system service:\n"
+    "  {\"program_id\":\"0400000000000071\",\"storage\":\"system\"}\n"
+    "  curl -f -o capsrv2-main.nso \"http://<ip>:<port>/fs/download?path=sdmc:/dumps/exefs/0400000000000071/main\"\n"
+    "The tool uses kaiHEN's loader-root session.\n"
+    "\n"
+    "The JSON result contains program_id, storage, output_dir, and a files array\n"
+    "with name, path, and size (bytes) for each extracted file. Files retain\n"
+    "their original names, such as main, rtld, sdk, subsdk0 and main.npdm.\n"
+    "Download the paths using /fs/download; see nxmcp://docs/file-transfer.\n"
+    "NSOs are copied in their original format for offline analysis. The program\n"
+    "must be accessible to the loader. Loader redirections or LayeredFS may\n"
+    "affect the returned files. Live memory, RomFS and save data are excluded.\n"
+  });
+#endif  // __SWITCH2__
+
   Register({
     "nxmcp://docs/network",
     "Network Status and Airplane Mode",
