@@ -180,7 +180,7 @@ For `fs_write_file`, `fs_mkdir`, `fs_rename`, and `fs_zip`, set the optional boo
 ### System
 | Tool | Description | Switch 1 | Switch 2 |
 |------|-------------|----------|----------|
-| `get_system_info` | Firmware version, Atmosphère version, hardware type, emuMMC status, system tick | Yes | Yes |
+| `get_system_info` | Firmware version, hardware type, system tick, Atmosphère version and emuMMC status (Switch 1), or kaiHEN protocol version (Switch 2) | Yes | Yes |
 | `list_accounts` | All user accounts with UIDs and nicknames | Yes | Yes |
 | `power` | Reboot or shut down the console | Yes | Yes |
 | `keep_awake` | Temporarily prevent auto-sleep (`enable` / `disable` / `status`); resets when the module stops or the console reboots | Yes | Yes |
