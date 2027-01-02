@@ -10,7 +10,9 @@
 #include "power_monitor.hpp"
 #include "usb_server.hpp"
 
-static constexpr size_t kHeapSize = 0x400000;
+// Keep the static heap small: Atmosphere's homebrew sysmodules share a 32 MB
+// System memory pool, and larger images trigger 2001-0132 (0x10801) in wlan.
+static constexpr size_t kHeapSize = 0x200000;
 
 static bool g_socket_initialized = false;
 static constexpr u64 kQlaunchProgramId  = 0x0100000000001000;
